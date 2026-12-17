@@ -1,4 +1,4 @@
--- AutoParry fixed v3
+-- AutoParry fixed v3.1 (hotfix error V3)
 -- Manual Spam: spam terus selama ON, tidak peduli bola, clash, atau AP.
 -- AutoSpam: pantau clash dari radius 35 stud, fast-path untuk ricochet dekat, skor geometri untuk sisanya.
 -- AP: trigger dari waktu bola masuk hitbox, lead naik mengikuti speed bola, ping, dan frame time.
@@ -732,7 +732,7 @@ local function getPing()
 		end;
 		return item:GetValue();
 	end);
-	if not ok or type(value) ~= "number" or value <= 0 then
+	if not ok or type(value) ~= "number" or value ~= value or value <= 0 then
 		return _pingHistory.lastValue or 0;
 	end;
 	local h = _pingHistory;
@@ -746,6 +746,12 @@ local function getPing()
 end;
 
 local function getTriggerLead(speed, pingMs, profile)
+	if type(speed) ~= "number" or speed ~= speed then
+		speed = 0;
+	end;
+	if type(pingMs) ~= "number" or pingMs ~= pingMs then
+		pingMs = 0;
+	end;
 	local pingComp = parryState.pingBasedDetection and math.clamp(pingMs or 0, 0, 220) / 1000 * 0.85 or 0;
 	local frameComp = math.clamp(parryState.lastDt or 0.016, 0.008, 0.033);
 	local speedLead = math.clamp(((speed or 0) - 60) / 1600, 0, 0.09);
@@ -1104,20 +1110,36 @@ local function getBallVelocity(part)
 	if not part or not part:IsA("BasePart") then
 		return Vector3.zero;
 	end;
-	local zoomies = part:FindFirstChild("zoomies");
-	if zoomies then
-		local ok, value = pcall(function()
+	local okZoom, zoomVel = pcall(function()
+		local zoomies = part:FindFirstChild("zoomies");
+		if not zoomies then
+			return nil;
+		end;
+		local okProp, value = pcall(function()
 			return zoomies.VectorVelocity;
 		end);
-		if ok and typeof(value) == "Vector3" and value.Magnitude > 0.001 then
+		if okProp and typeof(value) == "Vector3" and value.Magnitude > 0.001 then
 			return value;
 		end;
 		local child = zoomies:FindFirstChild("VectorVelocity");
-		if child and typeof(child.Value) == "Vector3" and child.Value.Magnitude > 0.001 then
-			return child.Value;
+		if child and child:IsA("ValueBase") then
+			local childValue = child.Value;
+			if typeof(childValue) == "Vector3" and childValue.Magnitude > 0.001 then
+				return childValue;
+			end;
 		end;
+		return nil;
+	end);
+	if okZoom and typeof(zoomVel) == "Vector3" then
+		return zoomVel;
 	end;
-	return part.AssemblyLinearVelocity or part.Velocity or Vector3.zero;
+	local okVel, vel = pcall(function()
+		return part.AssemblyLinearVelocity;
+	end);
+	if okVel and typeof(vel) == "Vector3" then
+		return vel;
+	end;
+	return Vector3.zero;
 end;
 
 local function getBallTargetAttr(ball)
@@ -1205,7 +1227,12 @@ local function getBalls()
 				if ballState.mainRealBall[part] then
 					score = score + 12;
 				end;
-				local realBallAttr = part:GetAttribute("realBall");
+				local okAttr, realBallAttr = pcall(function()
+					return part:GetAttribute("realBall");
+				end);
+				if not okAttr then
+					realBallAttr = nil;
+				end;
 				if realBallAttr == true then
 					score = score + 30;
 				elseif realBallAttr == false then
@@ -1813,6 +1840,12 @@ local function updateClash(now, hrp, ball, targeted, speed, ballVel, rawDist, tc
 end;
 
 local function evaluateThreat(ball, hrp, ballVel, pingMs, targeted, accelAlong)
+	if typeof(ballVel) ~= "Vector3" then
+		ballVel = Vector3.zero;
+	end;
+	if type(accelAlong) ~= "number" or accelAlong ~= accelAlong then
+		accelAlong = 0;
+	end;
 	local profile = Profiles[cfg.profile] or Profiles.Balance;
 	local relPos = ball.Position - hrp.Position;
 	local rawDist = relPos.Magnitude;
@@ -1849,6 +1882,9 @@ local function evaluateThreat(ball, hrp, ballVel, pingMs, targeted, accelAlong)
 	if tEntry > 0 and tEntry < math.huge and accelAlong and math.abs(accelAlong) > 20 and closing > 10 then
 		local factor = math.clamp(1 + accelAlong * tEntry / (2 * closing), 0.75, 1.45);
 		tEntry = tEntry / factor;
+	end;
+	if tEntry ~= tEntry then
+		tEntry = math.huge;
 	end;
 	local pointBlank = rawDist <= hitRadius and tca >= -0.08;
 	local shouldParry = pointBlank or (tEntry <= lead and tEntry >= -0.06 and closing >= 8 and missDist <= allowance);
@@ -2111,6 +2147,9 @@ local function AutoParryStep(dt)
 					accelAlong = 0;
 				end;
 			end;
+			if accelAlong ~= accelAlong then
+				accelAlong = 0;
+			end;
 			ballState.accelState[ball] = accelAlong;
 			ballState.lastSample[ball] = { pos = ball.Position, t = now };
 			ballState.lastVel[ball] = directionVelocity;
@@ -2140,8 +2179,16 @@ local function AutoParryStep(dt)
 				anyTargeted = true;
 			end;
 
-			local tca, missDist, _closingRel, shouldParry, lead, hitRadius, leadNoPing, tEntry = evaluateThreat(ball, hrp, directionVelocity, ping, currentTargetConfirmed, accelAlong);
-			local clash = updateClash(now, hrp, ball, currentTargetConfirmed, directionSpeed, directionVelocity, rawDist, tca, missDist);
+			local okThreat, tca, missDist, _closingRel, shouldParry, lead, hitRadius, leadNoPing, tEntry = pcall(evaluateThreat, ball, hrp, directionVelocity, ping, currentTargetConfirmed, accelAlong);
+			if not okThreat then
+				apWarn(tca);
+				tca, missDist, shouldParry, lead, hitRadius, leadNoPing, tEntry = math.huge, rawDist, false, 0.2, 5, 0.15, math.huge;
+			end;
+			local okClash, clash = pcall(updateClash, now, hrp, ball, currentTargetConfirmed, directionSpeed, directionVelocity, rawDist, tca, missDist);
+			if not okClash then
+				apWarn(clash);
+				clash = false;
+			end;
 			parryState.lastTca = tEntry;
 			parryState.lastMissDist = missDist;
 			if currentTargetConfirmed and shouldParry then
@@ -2364,7 +2411,12 @@ trackConnection(UserInputService.InputBegan:Connect(function(input, gameProcesse
 	end;
 end));
 
-local StepSignal = RunService.PreSimulation or RunService.Heartbeat;
+local okSignal, StepSignal = pcall(function()
+	return RunService.PreSimulation;
+end);
+if not okSignal or not StepSignal then
+	StepSignal = RunService.Heartbeat;
+end;
 trackConnection(StepSignal:Connect(function(dt)
 	local ok, err = xpcall(function()
 		AutoParryStep(math.clamp(dt or 0.016, 0, 0.05));
@@ -2382,3 +2434,5 @@ trackConnection(StepSignal:Connect(function(dt)
 		apWarn(err);
 	end;
 end));
+
+print("[AutoParry v3.1] loaded");
