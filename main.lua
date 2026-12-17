@@ -1,4 +1,4 @@
--- AutoParry fixed v3.1 (hotfix error V3)
+-- AutoParry fixed v3.3 (akurasi keputusan: target otoritatif, anti-flicker, velocity stabil, clash reversal)
 -- Manual Spam: spam terus selama ON, tidak peduli bola, clash, atau AP.
 -- AutoSpam: pantau clash dari radius 35 stud, fast-path untuk ricochet dekat, skor geometri untuk sisanya.
 -- AP: trigger dari waktu bola masuk hitbox, lead naik mengikuti speed bola, ping, dan frame time.
@@ -91,6 +91,7 @@ local Stats = __lt.cs("Stats", cloneref);
 local GuiService = __lt.cs("GuiService", cloneref);
 local HttpService = __lt.cs("HttpService", cloneref);
 local VirtualInputManager = __lt.cs("VirtualInputManager", cloneref);
+local ReplicatedStorage = __lt.cs("ReplicatedStorage", cloneref);
 
 local localPlayer = Players.LocalPlayer;
 local character = localPlayer and localPlayer.Character;
@@ -249,6 +250,8 @@ local ballState = {
 	accelState = {},
 	lastParryPerBall = {},
 	targetActive = {},
+	targetLostAt = {},
+	lastVelSource = {},
 	clashTrack = {},
 	containerConns = {},
 	namedConns = {}
@@ -612,6 +615,7 @@ local function setApEnabled(value)
 			updateSpamAutoLabel();
 		end;
 		ballState.targetActive = {};
+		ballState.targetLostAt = {};
 		ballState.lastParryPerBall = {};
 		ballState.clashTrack = {};
 		ballState.accelState = {};
@@ -722,7 +726,7 @@ local function setTouchLockEnabled(value)
 	saveTopbarConfig();
 end;
 
-local _pingHistory = { ema = nil, lastValue = 0 };
+local _pingHistory = { ema = nil, lastValue = 0, lastAt = 0 };
 local function getPing()
 	local ok, value = pcall(function()
 		local net = Stats and Stats.Network;
@@ -736,11 +740,14 @@ local function getPing()
 		return _pingHistory.lastValue or 0;
 	end;
 	local h = _pingHistory;
+	local pingNow = tick();
 	if h.ema == nil then
 		h.ema = value;
 	else
-		h.ema = h.ema + (value - h.ema) * 0.25;
+		local pingAlpha = 1 - math.exp(-math.max(pingNow - (h.lastAt or pingNow), 0) / 0.08);
+		h.ema = h.ema + (value - h.ema) * pingAlpha;
 	end;
+	h.lastAt = pingNow;
 	h.lastValue = h.ema + math.clamp(value - h.ema, 0, 40) * 0.25;
 	return h.lastValue;
 end;
@@ -998,6 +1005,8 @@ local function clearBallState(ball)
 	ballState.accelState[ball] = nil;
 	ballState.lastParryPerBall[ball] = nil;
 	ballState.targetActive[ball] = nil;
+	ballState.targetLostAt[ball] = nil;
+	ballState.lastVelSource[ball] = nil;
 	ballState.clashTrack[ball] = nil;
 	cleanupBallVisual(ball);
 end;
@@ -1108,7 +1117,7 @@ end;
 
 local function getBallVelocity(part)
 	if not part or not part:IsA("BasePart") then
-		return Vector3.zero;
+		return Vector3.zero, "none";
 	end;
 	local okZoom, zoomVel = pcall(function()
 		local zoomies = part:FindFirstChild("zoomies");
@@ -1131,15 +1140,15 @@ local function getBallVelocity(part)
 		return nil;
 	end);
 	if okZoom and typeof(zoomVel) == "Vector3" then
-		return zoomVel;
+		return zoomVel, "zoomies";
 	end;
 	local okVel, vel = pcall(function()
 		return part.AssemblyLinearVelocity;
 	end);
 	if okVel and typeof(vel) == "Vector3" then
-		return vel;
+		return vel, "assembly";
 	end;
-	return Vector3.zero;
+	return Vector3.zero, "none";
 end;
 
 local function getBallTargetAttr(ball)
@@ -1222,6 +1231,13 @@ local function getBalls()
 		for _, group in ipairs(groups) do
 			local winner = nil;
 			local bestScore = -math.huge;
+			local hasRealTrue = false;
+			for _, part in ipairs(group.parts) do
+				if part:GetAttribute("realBall") == true then
+					hasRealTrue = true;
+					break;
+				end;
+			end;
 			for _, part in ipairs(group.parts) do
 				local score = 0;
 				if ballState.mainRealBall[part] then
@@ -1237,6 +1253,9 @@ local function getBalls()
 					score = score + 30;
 				elseif realBallAttr == false then
 					score = score - 30;
+				end;
+				if hasRealTrue and realBallAttr ~= true then
+					score = score - 1000;
 				end;
 				if part:FindFirstChild("zoomies") then
 					score = score + 8;
@@ -1273,6 +1292,22 @@ local function getBalls()
 				table.insert(result, winner);
 			end;
 		end;
+	end;
+	local hasRealWinner = false;
+	for _, ball in ipairs(result) do
+		if ball:GetAttribute("realBall") == true then
+			hasRealWinner = true;
+			break;
+		end;
+	end;
+	if hasRealWinner then
+		local filtered = {};
+		for _, ball in ipairs(result) do
+			if ball:GetAttribute("realBall") == true then
+				table.insert(filtered, ball);
+			end;
+		end;
+		result = filtered;
 	end;
 	return result;
 end;
@@ -1317,40 +1352,65 @@ end;
 local function isAttrTargeted(ball, char)
 	local value = getBallTargetAttr(ball);
 	if value == nil or value == false then
-		return false;
+		return nil;
 	end;
 	if typeof(value) == "Instance" then
 		if char and value == char then
 			return true;
 		end;
-		if value:IsA("Player") and value == localPlayer then
+		if value:IsA("Player") then
+			return value == localPlayer;
+		end;
+		local okOwner, owner = pcall(function()
+			return Players:GetPlayerFromCharacter(value);
+		end);
+		if okOwner and owner then
+			return owner == localPlayer;
+		end;
+		return nil;
+	end;
+	if type(value) == "number" and localPlayer then
+		if value == localPlayer.UserId then
 			return true;
 		end;
-		return false;
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr ~= localPlayer and value == plr.UserId then
+				return false;
+			end;
+		end;
+		return nil;
 	end;
 	if type(value) == "string" and localPlayer then
 		local raw, compact = normalizeTargetString(value);
-		local names = {
-			localPlayer.Name and localPlayer.Name:lower() or "",
-			localPlayer.DisplayName and localPlayer.DisplayName:lower() or "",
-			char and char.Name and char.Name:lower() or "",
-			tostring(localPlayer.UserId)
-		};
-		for _, name in ipairs(names) do
-			if raw == name then
-				return true;
+		local function matches(names)
+			for _, name in ipairs(names) do
+				if name ~= "" and raw == name then
+					return true;
+				end;
+				local compactName = name:gsub("[^%w]", "");
+				if compact ~= "" and compactName ~= "" and compact == compactName then
+					return true;
+				end;
 			end;
-			local compactName = name:gsub("[^%w]", "");
-			if compact ~= "" and compact == compactName then
-				return true;
+			return false;
+		end;
+		if matches({ (localPlayer.Name or ""):lower(), (localPlayer.DisplayName or ""):lower(), char and (char.Name or ""):lower() or "", tostring(localPlayer.UserId) }) then
+			return true;
+		end;
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr ~= localPlayer and matches({ (plr.Name or ""):lower(), (plr.DisplayName or ""):lower(), plr.Character and (plr.Character.Name or ""):lower() or "", tostring(plr.UserId) }) then
+				return false;
 			end;
 		end;
 	end;
-	return false;
+	return nil;
 end;
 
 local function isTargeted(ball, char)
-	local attrNow = isAttrTargeted(ball, char);
+	local attrState = isAttrTargeted(ball, char);
+	if attrState ~= nil then
+		return attrState, attrState;
+	end;
 	local charHighlight, charColor = getHighlightColor(char);
 	local ballHighlight, ballHighlightColor = getHighlightColor(ball);
 	local targeted = false;
@@ -1376,12 +1436,30 @@ local function isTargeted(ball, char)
 			end;
 		end;
 	end;
-	return targeted, attrNow;
+	return targeted, attrState;
 end;
 
+local cachedParryRemote = nil;
+local cachedParryRemoteAt = 0;
 local function resolveRemote()
 	local remote = cfg.remote;
 	if not remote then
+		if cachedParryRemote and cachedParryRemote.Parent then
+			return cachedParryRemote, nil;
+		end;
+		local now = tick();
+		if now - cachedParryRemoteAt < 1 then
+			return nil, nil;
+		end;
+		cachedParryRemoteAt = now;
+		local ok, found = pcall(function()
+			local remotes = ReplicatedStorage and ReplicatedStorage:FindFirstChild("Remotes");
+			return remotes and remotes:FindFirstChild("ParryButtonPress");
+		end);
+		if ok and typeof(found) == "Instance" and found.Parent then
+			cachedParryRemote = found;
+			return found, nil;
+		end;
 		return nil, nil;
 	end;
 	local fallbackArgs = cfg.remoteArgs;
@@ -1631,7 +1709,7 @@ local function relativeThreat(ballPos, ballVel, targetPos, targetVel)
 	return tca, missDist, closing;
 end;
 
-local function updateClash(now, hrp, ball, targeted, speed, ballVel, rawDist, tca, missDist)
+local function updateClash(now, hrp, ball, targeted, speed, ballVel, rawDist, tca, missDist, prevVel)
 	if not parryState.spamAuto or not parryState.apEnabled then
 		if parryState.clashActive then
 			parryState.clashActive = false;
@@ -1653,7 +1731,12 @@ local function updateClash(now, hrp, ball, targeted, speed, ballVel, rawDist, tc
 	track.lastSeen = now;
 	local enemies = nearestEnemies(hrp, now);
 	local lastSwitch = track.switches[#track.switches];
-	if rawDist <= CLASH_DETECT_RADIUS and #enemies > 0 and speed >= 25 and track.lastTargeted ~= nil and targeted ~= track.lastTargeted and (not lastSwitch or now - lastSwitch >= 0.05) then
+	local closingYouEarly = 0;
+	if ballVel and rawDist > 0.001 then
+		closingYouEarly = ballVel:Dot((hrp.Position - ball.Position).Unit);
+	end;
+	local switchDirectionOk = (targeted and closingYouEarly > 0) or ((not targeted) and closingYouEarly < 10);
+	if rawDist <= CLASH_DETECT_RADIUS and #enemies > 0 and speed >= 25 and track.lastTargeted ~= nil and targeted ~= track.lastTargeted and switchDirectionOk and (not lastSwitch or now - lastSwitch >= 0.025) then
 		table.insert(track.switches, now);
 	end;
 	if rawDist <= CLASH_DETECT_RADIUS then
@@ -1782,10 +1865,16 @@ local function updateClash(now, hrp, ball, targeted, speed, ballVel, rawDist, tc
 						elseif separationClosing <= -12 then
 							score = score - 2;
 						end;
+						local reversal = prevVel ~= nil and ballVel ~= nil and prevVel.Magnitude > 30 and speed >= 40 and prevVel.Unit:Dot(ballVel.Unit) < 0.35;
+						if reversal and enemyDist <= 24 and ballToEnemy <= 30 then
+							score = score + 3;
+						end;
 						local fastClash = false;
-						if enemyDist <= 18 and speed >= 55 and relevantMiss <= 16 and relevantClosing >= 18 and (switchCount >= 1 or relevantTca <= 0.38) then
+						if reversal and enemyDist <= 22 and rawDist <= 35 and ballToEnemy <= 32 and speed >= 45 and relevantMiss <= 16 then
 							fastClash = true;
-						elseif enemyDist <= 12 and rawDist <= 28 and ballToEnemy <= 28 and speed >= 40 and (targeted or switchCount >= 1 or (missEnemy <= 10 and closingEnemy >= 20)) then
+						elseif enemyDist <= 18 and speed >= 55 and relevantMiss <= 13 and relevantClosing >= 18 and (switchCount >= 1 or relevantTca <= 0.38) then
+							fastClash = true;
+						elseif enemyDist <= 12 and rawDist <= 28 and ballToEnemy <= 28 and speed >= 40 and (switchCount >= 1 or relevantTca <= 0.22 or (missEnemy <= 10 and closingEnemy >= 20)) then
 							fastClash = true;
 						elseif switchCount >= 2 and enemyDist <= 24 and speed >= 45 and relevantMiss <= 16 then
 							fastClash = true;
@@ -1846,10 +1935,12 @@ local function evaluateThreat(ball, hrp, ballVel, pingMs, targeted, accelAlong)
 	if type(accelAlong) ~= "number" or accelAlong ~= accelAlong then
 		accelAlong = 0;
 	end;
+	accelAlong = math.clamp(accelAlong, -160, 260);
 	local profile = Profiles[cfg.profile] or Profiles.Balance;
 	local relPos = ball.Position - hrp.Position;
 	local rawDist = relPos.Magnitude;
-	local hrpVel = hrp.AssemblyLinearVelocity or Vector3.zero;
+	local rawHrpVel = hrp.AssemblyLinearVelocity or Vector3.zero;
+	local hrpVel = Vector3.new(rawHrpVel.X, math.clamp(rawHrpVel.Y, -16, 16), rawHrpVel.Z);
 	local relVel = ballVel - hrpVel;
 	local relSpeedSq = relVel:Dot(relVel);
 	local speed = ballVel.Magnitude;
@@ -1862,14 +1953,12 @@ local function evaluateThreat(ball, hrp, ballVel, pingMs, targeted, accelAlong)
 	local closing = rawDist > 0.001 and -(relPos.Unit:Dot(relVel)) or relVel.Magnitude;
 	local tcaClamped = math.clamp(tca, 0, 0.75);
 	local predictedBall = ball.Position + ballVel * tcaClamped;
-	if accelAlong and speed > 2 then
-		predictedBall = predictedBall + ballVel.Unit * (0.5 * accelAlong * tcaClamped * tcaClamped);
-	end;
 	local predictedPlayer = hrp.Position + hrpVel * tcaClamped;
 	local missDist = (predictedBall - predictedPlayer).Magnitude;
 	local curveBonus = ((ballState.curveState[ball] or 0) > 2.5) and 1.5 or 0;
 	local curveAllowance = targeted and math.clamp(tca, 0, 0.4) * 8 or 0;
 	local allowance = hitRadius + (targeted and 1.2 or 0) + curveBonus + profile.allowanceBonus + curveAllowance;
+	local missAllowance = hitRadius + (targeted and 1.2 or 0) + curveBonus + profile.allowanceBonus + curveAllowance * 0.35;
 	local c = relPos:Dot(relPos) - allowance * allowance;
 	local b = 2 * relPos:Dot(relVel);
 	local disc = b * b - 4 * relSpeedSq * c;
@@ -1880,14 +1969,14 @@ local function evaluateThreat(ball, hrp, ballVel, pingMs, targeted, accelAlong)
 		tEntry = (-b - math.sqrt(disc)) / (2 * relSpeedSq);
 	end;
 	if tEntry > 0 and tEntry < math.huge and accelAlong and math.abs(accelAlong) > 20 and closing > 10 then
-		local factor = math.clamp(1 + accelAlong * tEntry / (2 * closing), 0.75, 1.45);
+		local factor = math.clamp(1 + accelAlong * tEntry / (2 * closing), 0.85, 1.25);
 		tEntry = tEntry / factor;
 	end;
 	if tEntry ~= tEntry then
 		tEntry = math.huge;
 	end;
 	local pointBlank = rawDist <= hitRadius and tca >= -0.08;
-	local shouldParry = pointBlank or (tEntry <= lead and tEntry >= -0.06 and closing >= 8 and missDist <= allowance);
+	local shouldParry = pointBlank or (tEntry <= lead and tEntry >= -0.06 and closing >= 8 and missDist <= missAllowance);
 	return tca, missDist, closing, shouldParry, lead, hitRadius, leadNoPing, tEntry;
 end;
 
@@ -2053,7 +2142,9 @@ end;
 
 local function AutoParryStep(dt)
 	parryState.curFrame = parryState.curFrame + 1;
-	parryState.lastDt = dt or 0.016;
+	local frameDt = math.clamp(dt or 0.016, 0.001, 0.05);
+	local prevDt = parryState.lastDt or frameDt;
+	parryState.lastDt = prevDt + (frameDt - prevDt) * (1 - math.exp(-frameDt / 0.05));
 	character = localPlayer and localPlayer.Character or character;
 	local hrp = character and character:FindFirstChild("HumanoidRootPart") or nil;
 	local balls = getBalls();
@@ -2109,22 +2200,28 @@ local function AutoParryStep(dt)
 				sampleDt = 0;
 				posDelta = Vector3.zero;
 			end;
-			local rawVel = getBallVelocity(ball);
+			local rawVel, velSource = getBallVelocity(ball);
 			local manualVel = sampleDt > 0.001 and posDelta / sampleDt or rawVel;
 			local directionVelocity = rawVel;
 			if directionVelocity.Magnitude < 0.001 then
 				directionVelocity = manualVel;
-			elseif sampleDt > 0.001 and manualVel.Magnitude > 20 then
+			elseif velSource ~= "zoomies" and sampleDt > 0.001 and manualVel.Magnitude > 20 then
 				local velDot = directionVelocity.Unit:Dot(manualVel.Unit);
-				if velDot < 0.35 then
+				if velDot < 0.2 then
 					directionVelocity = manualVel;
 				elseif manualVel.Magnitude > directionVelocity.Magnitude * 1.6 and velDot > 0.7 then
-					directionVelocity = manualVel;
+					directionVelocity = directionVelocity.Unit * math.min(manualVel.Magnitude, directionVelocity.Magnitude * 1.35);
 				end;
 			end;
 			local directionSpeed = directionVelocity.Magnitude;
 
-			local prevVel = ballState.lastVel[ball];
+			local prevVelRaw = ballState.lastVel[ball];
+			local prevVel = prevVelRaw;
+			if ballState.lastVelSource[ball] and ballState.lastVelSource[ball] ~= velSource then
+				prevVel = nil;
+				ballState.accelState[ball] = 0;
+				ballState.curveState[ball] = 0;
+			end;
 			local curveStrength = 0;
 			if prevVel and sampleDt > 0.001 and prevVel.Magnitude > 2 and directionSpeed > 2 then
 				local dirDot = math.clamp(prevVel.Unit:Dot(directionVelocity.Unit), -1, 1);
@@ -2141,8 +2238,14 @@ local function AutoParryStep(dt)
 			if prevVel and sampleDt > 0.001 and prevVel.Magnitude > 2 and directionSpeed > 2 then
 				local accelDot = math.clamp(prevVel.Unit:Dot(directionVelocity.Unit), -1, 1);
 				if accelDot > 0.5 then
-					local rawAccel = math.clamp(((directionVelocity - prevVel) / sampleDt):Dot(directionVelocity.Unit), -250, 500);
-					accelAlong = accelAlong + (rawAccel - accelAlong) * 0.35;
+					local rawAccelRaw = ((directionVelocity - prevVel) / sampleDt):Dot(directionVelocity.Unit);
+					if math.abs(rawAccelRaw) > 350 then
+						accelAlong = 0;
+					else
+						local rawAccel = math.clamp(rawAccelRaw, -250, 500);
+						local accelAlpha = 1 - math.exp(-sampleDt / 0.045);
+						accelAlong = accelAlong + (rawAccel - accelAlong) * accelAlpha;
+					end;
 				else
 					accelAlong = 0;
 				end;
@@ -2153,6 +2256,7 @@ local function AutoParryStep(dt)
 			ballState.accelState[ball] = accelAlong;
 			ballState.lastSample[ball] = { pos = ball.Position, t = now };
 			ballState.lastVel[ball] = directionVelocity;
+			ballState.lastVelSource[ball] = velSource;
 			local prevSpeed = ballState.smoothedSpeed[ball] or directionSpeed;
 			local speedAlpha = math.clamp((dt or 0.016) / 0.03, 0.35, 0.95);
 			local smoothedSpeed = prevSpeed + (directionSpeed - prevSpeed) * speedAlpha;
@@ -2161,30 +2265,42 @@ local function AutoParryStep(dt)
 				rescaleRing(vis.ring, 10 + smoothedSpeed * profile.speedScale * 2, 200, dt);
 			end;
 
-			local targeted, attrNow = isTargeted(ball, character);
-			local currentTargetConfirmed = targeted or attrNow;
-			if currentTargetConfirmed and not ballState.targetActive[ball] then
-				ballState.lastParryPerBall[ball] = -math.huge;
-				if now < parryState.nextPar then
-					parryState.nextPar = now;
+			local targeted, attrState = isTargeted(ball, character);
+			local currentTargetConfirmed = targeted or attrState == true;
+			if currentTargetConfirmed then
+				if not ballState.targetActive[ball] then
+					local lostAt = ballState.targetLostAt[ball];
+					if not lostAt or now - lostAt > 0.12 then
+						ballState.lastParryPerBall[ball] = -math.huge;
+						if now < parryState.nextPar then
+							parryState.nextPar = now;
+						end;
+					end;
+				end;
+				ballState.targetActive[ball] = true;
+				ballState.targetLostAt[ball] = nil;
+			else
+				if ballState.targetActive[ball] then
+					ballState.targetActive[ball] = false;
+					ballState.targetLostAt[ball] = now;
+				end;
+				local lostAt = ballState.targetLostAt[ball];
+				if lostAt and now - lostAt > 0.12 and parryState.activeParryBall == ball then
+					parryState.activeParryBall = nil;
+					parryState.activeParryReleaseAt = 0;
+					parryState.nextPar = 0;
 				end;
 			end;
-			if not currentTargetConfirmed and parryState.activeParryBall == ball then
-				parryState.activeParryBall = nil;
-				parryState.activeParryReleaseAt = 0;
-				parryState.nextPar = 0;
-			end;
-			ballState.targetActive[ball] = currentTargetConfirmed;
 			if currentTargetConfirmed then
 				anyTargeted = true;
 			end;
 
-			local okThreat, tca, missDist, _closingRel, shouldParry, lead, hitRadius, leadNoPing, tEntry = pcall(evaluateThreat, ball, hrp, directionVelocity, ping, currentTargetConfirmed, accelAlong);
+			local okThreat, tca, missDist, closingRel, shouldParry, lead, hitRadius, leadNoPing, tEntry = pcall(evaluateThreat, ball, hrp, directionVelocity, ping, currentTargetConfirmed, accelAlong);
 			if not okThreat then
 				apWarn(tca);
 				tca, missDist, shouldParry, lead, hitRadius, leadNoPing, tEntry = math.huge, rawDist, false, 0.2, 5, 0.15, math.huge;
 			end;
-			local okClash, clash = pcall(updateClash, now, hrp, ball, currentTargetConfirmed, directionSpeed, directionVelocity, rawDist, tca, missDist);
+			local okClash, clash = pcall(updateClash, now, hrp, ball, currentTargetConfirmed, directionSpeed, directionVelocity, rawDist, tca, missDist, prevVelRaw);
 			if not okClash then
 				apWarn(clash);
 				clash = false;
@@ -2193,6 +2309,8 @@ local function AutoParryStep(dt)
 			parryState.lastMissDist = missDist;
 			if currentTargetConfirmed and shouldParry then
 				fireParryOnce(ball, now, tEntry, clash and "clash" or (parryState.preclick and "preclick" or "normal"));
+			elseif not currentTargetConfirmed and shouldParry and closingRel >= 25 and ((attrState == nil and rawDist <= 32 and missDist <= 3.4 and tEntry <= 0.11) or (attrState == false and rawDist <= 26 and missDist <= 2.6 and tEntry <= 0.08)) then
+				fireParryOnce(ball, now, tEntry, "trajectory");
 			end;
 
 			local pinkRadius = hitRadius + directionSpeed * lead;
@@ -2435,4 +2553,4 @@ trackConnection(StepSignal:Connect(function(dt)
 	end;
 end));
 
-print("[AutoParry v3.1] loaded");
+print("[AutoParry v3.3] loaded");
