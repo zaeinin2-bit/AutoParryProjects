@@ -1,4 +1,4 @@
--- AutoParry fixed v3.3 (akurasi keputusan: target otoritatif, anti-flicker, velocity stabil, clash reversal)
+-- AutoParry fixed v3.4 (cara parry sama seperti v3.1: tombol F; akurasi keputusan diupgrade)
 -- Manual Spam: spam terus selama ON, tidak peduli bola, clash, atau AP.
 -- AutoSpam: pantau clash dari radius 35 stud, fast-path untuk ricochet dekat, skor geometri untuk sisanya.
 -- AP: trigger dari waktu bola masuk hitbox, lead naik mengikuti speed bola, ping, dan frame time.
@@ -91,7 +91,6 @@ local Stats = __lt.cs("Stats", cloneref);
 local GuiService = __lt.cs("GuiService", cloneref);
 local HttpService = __lt.cs("HttpService", cloneref);
 local VirtualInputManager = __lt.cs("VirtualInputManager", cloneref);
-local ReplicatedStorage = __lt.cs("ReplicatedStorage", cloneref);
 
 local localPlayer = Players.LocalPlayer;
 local character = localPlayer and localPlayer.Character;
@@ -1439,27 +1438,9 @@ local function isTargeted(ball, char)
 	return targeted, attrState;
 end;
 
-local cachedParryRemote = nil;
-local cachedParryRemoteAt = 0;
 local function resolveRemote()
 	local remote = cfg.remote;
 	if not remote then
-		if cachedParryRemote and cachedParryRemote.Parent then
-			return cachedParryRemote, nil;
-		end;
-		local now = tick();
-		if now - cachedParryRemoteAt < 1 then
-			return nil, nil;
-		end;
-		cachedParryRemoteAt = now;
-		local ok, found = pcall(function()
-			local remotes = ReplicatedStorage and ReplicatedStorage:FindFirstChild("Remotes");
-			return remotes and remotes:FindFirstChild("ParryButtonPress");
-		end);
-		if ok and typeof(found) == "Instance" and found.Parent then
-			cachedParryRemote = found;
-			return found, nil;
-		end;
 		return nil, nil;
 	end;
 	local fallbackArgs = cfg.remoteArgs;
@@ -2553,4 +2534,4 @@ trackConnection(StepSignal:Connect(function(dt)
 	end;
 end));
 
-print("[AutoParry v3.3] loaded");
+print("[AutoParry v3.4] loaded");
