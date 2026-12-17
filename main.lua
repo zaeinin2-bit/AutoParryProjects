@@ -1,87 +1,86 @@
+-- AutoParry fixed
+-- Manual Spam: spam terus selama ON, tidak peduli bola, clash, atau AP.
+-- AutoSpam: spam hanya saat clash terdeteksi, berhenti sendiri setelah clash hilang.
+-- AP: satu parry lewat evaluateThreat + fireParryOnce. Tidak ada jalur parry kedua.
+-- Preclick: menggeser timing lebih awal, bukan mematikan parry.
+
 local __lt = (function()
-	local globalEnv = (getgenv and getgenv()) or _G or {};
-	local sharedEnv = rawget(_G, "shared");
-	local cacheHost = type(sharedEnv) == "table" and sharedEnv or (type(globalEnv) == "table" and globalEnv or nil);
-	if cacheHost then
-		local cached = rawget(cacheHost, "__lt_service_resolver");
-		if type(cached) == "table" then
-			return cached;
-		end;
-	end;
-	local loader = loadstring or load;
-	if type(loader) ~= "function" then
-		error("Service resolver loader unavailable");
-	end;
-	local resolver = loader(game:HttpGet("https://ltseverydayyou.gitlab.io/ServiceResolver.luau"), "@ServiceResolver.luau");
-	if type(resolver) ~= "function" then
-		error("Service resolver failed to compile");
-	end;
-	local loaded = resolver();
-	if type(loaded) ~= "table" then
-		error("Service resolver failed to load");
-	end;
-	if cacheHost then
-		cacheHost.__lt_service_resolver = loaded;
-	end;
-	return loaded;
+        local globalEnv = (getgenv and getgenv()) or _G or {};
+        local sharedEnv = rawget(_G, "shared");
+        local cacheHost = type(sharedEnv) == "table" and sharedEnv or (type(globalEnv) == "table" and globalEnv or nil);
+        if cacheHost then
+                local cached = rawget(cacheHost, "__lt_service_resolver");
+                if type(cached) == "table" then
+                        return cached;
+                end;
+        end;
+        local loader = loadstring or load;
+        if type(loader) ~= "function" then
+                error("Service resolver loader unavailable");
+        end;
+        local resolver = loader(game:HttpGet("https://ltseverydayyou.gitlab.io/ServiceResolver.luau"), "@ServiceResolver.luau");
+        if type(resolver) ~= "function" then
+                error("Service resolver failed to compile");
+        end;
+        local loaded = resolver();
+        if type(loaded) ~= "table" then
+                error("Service resolver failed to load");
+        end;
+        if cacheHost then
+                cacheHost.__lt_service_resolver = loaded;
+        end;
+        return loaded;
 end)();
+
 local __NAUIProtector = (function()
-	local globalEnv = (getgenv and getgenv()) or _G or {};
-	local sharedEnv = rawget(_G, "shared");
-	local cacheHost = type(sharedEnv) == "table" and sharedEnv or (type(globalEnv) == "table" and globalEnv or nil);
-	if cacheHost then
-		local cached = rawget(cacheHost, "__lt_ui_protector");
-		if type(cached) == "table" then
-			return cached;
-		end;
-	end;
-	local loader = loadstring or load;
-	if type(loader) ~= "function" then
-		return nil;
-	end;
-	local okSource, source = pcall(function()
-		return game:HttpGet("https://ltseverydayyou.gitlab.io/UIprotector.luau");
-	end);
-	if not okSource or type(source) ~= "string" or source == "" then
-		return nil;
-	end;
-	local chunk = loader(source, "@UIprotector.luau");
-	if type(chunk) ~= "function" then
-		return nil;
-	end;
-	local okLoaded, loaded = pcall(chunk);
-	if okLoaded and type(loaded) == "table" then
-		if cacheHost then
-			cacheHost.__lt_ui_protector = loaded;
-		end;
-		return loaded;
-	end;
-	return nil;
+        local globalEnv = (getgenv and getgenv()) or _G or {};
+        local sharedEnv = rawget(_G, "shared");
+        local cacheHost = type(sharedEnv) == "table" and sharedEnv or (type(globalEnv) == "table" and globalEnv or nil);
+        if cacheHost then
+                local cached = rawget(cacheHost, "__lt_ui_protector");
+                if type(cached) == "table" then
+                        return cached;
+                end;
+        end;
+        local loader = loadstring or load;
+        if type(loader) ~= "function" then
+                return nil;
+        end;
+        local okSource, source = pcall(function()
+                return game:HttpGet("https://ltseverydayyou.gitlab.io/UIprotector.luau");
+        end);
+        if not okSource or type(source) ~= "string" or source == "" then
+                return nil;
+        end;
+        local chunk = loader(source, "@UIprotector.luau");
+        if type(chunk) ~= "function" then
+                return nil;
+        end;
+        local okLoaded, loaded = pcall(chunk);
+        if okLoaded and type(loaded) == "table" then
+                if cacheHost then
+                        cacheHost.__lt_ui_protector = loaded;
+                end;
+                return loaded;
+        end;
+        return nil;
 end)();
+
 local __NAOriginalGetHui = gethui;
 local gethui = function()
-	if __NAUIProtector and type(__NAUIProtector.huiGrabber) == "function" then
-		local ok, ui = pcall(__NAUIProtector.huiGrabber);
-		if ok and typeof(ui) == "Instance" then
-			return ui;
-		end;
-	end;
-	if type(__NAOriginalGetHui) == "function" then
-		local ok, ui = pcall(__NAOriginalGetHui);
-		if ok then
-			return ui;
-		end;
-	end;
-	return nil;
-end;
-local function __NAProtectUI(gui, options)
-	if __NAUIProtector and type(__NAUIProtector.protectUI) == "function" then
-		local ok, protected = pcall(__NAUIProtector.protectUI, gui, options);
-		if ok and protected then
-			return protected;
-		end;
-	end;
-	return nil;
+        if __NAUIProtector and type(__NAUIProtector.huiGrabber) == "function" then
+                local ok, ui = pcall(__NAUIProtector.huiGrabber);
+                if ok and typeof(ui) == "Instance" then
+                        return ui;
+                end;
+        end;
+        if type(__NAOriginalGetHui) == "function" then
+                local ok, ui = pcall(__NAOriginalGetHui);
+                if ok then
+                        return ui;
+                end;
+        end;
+        return nil;
 end;
 
 local Players = __lt.cs("Players", cloneref);
@@ -92,3230 +91,2018 @@ local GuiService = __lt.cs("GuiService", cloneref);
 local HttpService = __lt.cs("HttpService", cloneref);
 local VirtualInputManager = __lt.cs("VirtualInputManager", cloneref);
 
+local localPlayer = Players.LocalPlayer;
+local character = localPlayer and localPlayer.Character;
+local unpackArgs = unpack or table.unpack;
+
+local _apErr = { msg = nil, t = 0 };
+local function apWarn(err)
+        local s = tostring(err);
+        local now = tick();
+        if _apErr.msg ~= s or now - _apErr.t >= 1 then
+                warn(s);
+                _apErr.msg = s;
+                _apErr.t = now;
+        end;
+end;
+
 local vimHold = false;
 local function fireVim()
-	if not VirtualInputManager or vimHold then
-		return false;
-	end;
-	local ok = pcall(function()
-		VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.F, false, game);
-	end);
-	if not ok then
-		return false;
-	end;
-	vimHold = true;
-	task.delay(0.08, function()
-		pcall(function()
-			VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.F, false, game);
-		end);
-		vimHold = false;
-	end);
-	return true;
+        if not VirtualInputManager or vimHold then
+                return false;
+        end;
+        local ok = pcall(function()
+                VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.F, false, game);
+        end);
+        if not ok then
+                return false;
+        end;
+        vimHold = true;
+        task.delay(0.08, function()
+                pcall(function()
+                        VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.F, false, game);
+                end);
+                vimHold = false;
+        end);
+        return true;
 end;
-local _apErr = {
-	msg = nil,
-	t = 0
-};
-local function apWarn(err)
-	local s = tostring(err);
-	local now = tick();
-	if _apErr.msg ~= s or now - _apErr.t >= 1 then
-		warn(s);
-		_apErr.msg = s;
-		_apErr.t = now;
-	end;
-end;
+
 local function setSpamKeyState(isDown)
-	local ok, err = pcall(function()
-		VirtualInputManager:SendKeyEvent(isDown == true, Enum.KeyCode.F, false, game);
-	end);
-	if not ok then
-		apWarn(err);
-		return false;
-	end;
-	return true;
+        if not VirtualInputManager then
+                return false;
+        end;
+        local ok, err = pcall(function()
+                VirtualInputManager:SendKeyEvent(isDown == true, Enum.KeyCode.F, false, game);
+        end);
+        if not ok then
+                apWarn(err);
+                return false;
+        end;
+        return true;
 end;
+
 local function sendFKey()
-	local ok, pressed = pcall(fireVim);
-	if not ok then
-		apWarn(pressed);
-		return false;
-	end;
-	return pressed == true;
+        local ok, pressed = pcall(fireVim);
+        if not ok then
+                apWarn(pressed);
+                return false;
+        end;
+        return pressed == true;
+end;
+
+local function getPlatform()
+        local ok, platform = pcall(function()
+                return __lt.cm("UserInputService", "GetPlatform");
+        end);
+        if ok and platform ~= nil then
+                return platform;
+        end;
+        local ok2, platform2 = pcall(function()
+                return UserInputService:GetPlatform();
+        end);
+        if ok2 then
+                return platform2;
+        end;
+        return Enum.Platform.None;
 end;
 
 local IsOnMobile = (function()
-	local platform = __lt.cm("UserInputService", "GetPlatform");
-	if platform == Enum.Platform.IOS or platform == Enum.Platform.Android or platform == Enum.Platform.AndroidTV or platform == Enum.Platform.Chromecast or platform == Enum.Platform.MetaOS then
-		return true;
-	end;
-	if platform == Enum.Platform.None then
-		return UserInputService.TouchEnabled and (not (UserInputService.KeyboardEnabled or UserInputService.MouseEnabled));
-	end;
-	return false;
+        local platform = getPlatform();
+        if platform == Enum.Platform.IOS or platform == Enum.Platform.Android or platform == Enum.Platform.AndroidTV or platform == Enum.Platform.Chromecast or platform == Enum.Platform.MetaOS then
+                return true;
+        end;
+        if platform == Enum.Platform.None then
+                return UserInputService.TouchEnabled and (not (UserInputService.KeyboardEnabled or UserInputService.MouseEnabled));
+        end;
+        return false;
 end)();
-local IsOnPC = (function()
-	local platform = __lt.cm("UserInputService", "GetPlatform");
-	if platform == Enum.Platform.Windows or platform == Enum.Platform.OSX or platform == Enum.Platform.Linux or platform == Enum.Platform.SteamOS or platform == Enum.Platform.UWP or platform == Enum.Platform.DOS or platform == Enum.Platform.BeOS then
-		return true;
-	end;
-	if platform == Enum.Platform.None then
-		return UserInputService.KeyboardEnabled or UserInputService.MouseEnabled;
-	end;
-	return false;
-end)();
+
+local Profiles = {
+        Safe = { leadScale = 0.8, allowanceBonus = 0, speedScale = 0.045 },
+        Balance = { leadScale = 1, allowanceBonus = 0.5, speedScale = 0.06 },
+        Brutal = { leadScale = 1.25, allowanceBonus = 1.5, speedScale = 0.08 }
+};
+local profileOrder = { "Safe", "Balance", "Brutal" };
+
+local cfg = nil;
+if type(getgenv) == "function" then
+        local ok, env = pcall(getgenv);
+        if ok and type(env) == "table" then
+                cfg = env.visualizer;
+        end;
+end;
+if type(cfg) ~= "table" then
+        cfg = { enabled = cfg == true };
+end;
+if cfg.enabled == nil then
+        cfg.enabled = false;
+end;
+if not Profiles[cfg.profile] then
+        cfg.profile = "Balance";
+end;
+if type(getgenv) == "function" then
+        local ok, env = pcall(getgenv);
+        if ok and type(env) == "table" then
+                env.visualizer = cfg;
+        end;
+end;
+
+local parryState = {
+        apEnabled = true,
+        spam = false,
+        spamAuto = true,
+        preclick = true,
+        pingBasedDetection = true,
+        trajectoryFallback = false,
+        parCd = 0.7,
+        nextPar = 0,
+        lastParryTime = 0,
+        lastParryReason = nil,
+        lastTca = nil,
+        lastMissDist = nil,
+        activeParryBall = nil,
+        activeParryReleaseAt = 0,
+        spamNextAt = 0,
+        spamKeyDown = false,
+        clashUntil = 0,
+        clashActive = false,
+        lastDt = 0.016,
+        curFrame = 0,
+        lastQueueTime = 0,
+        directWindowAt = 0,
+        directWindowCount = 0,
+        apState = "Idle"
+};
+
+local ballState = {
+        ballsMap = {},
+        mainRealBall = {},
+        ballVis = {},
+        lastSample = {},
+        lastVel = {},
+        smoothedSpeed = {},
+        curveState = {},
+        lastParryPerBall = {},
+        targetActive = {},
+        containerConns = {},
+        namedConns = {}
+};
+
+local visualizerState = {
+        ringSizeState = {},
+        ringLimited = false,
+        ringBaseTransparency = 0.3,
+        ringPinkTransparency = 0.55
+};
+
+local topbarState = {
+        touchOpt = nil,
+        touchLock = false,
+        topbarIconInstance = nil,
+        apOption = nil,
+        spamOption = nil,
+        spamAutoOption = nil,
+        preclickOption = nil,
+        pingDetectOption = nil,
+        visualizerOption = nil,
+        modeOption = nil,
+        debugEnabled = false,
+        debugIconInstance = nil,
+        debugToggleOption = nil,
+        debugStateOption = nil,
+        debugTargetOption = nil,
+        debugBallsOption = nil,
+        debugCooldownOption = nil,
+        debugLastState = nil,
+        debugLastTarget = nil,
+        debugLastBalls = nil,
+        debugLastCooldown = nil,
+        debugNextCooldownUpdate = 0
+};
+
+local trackedConnections = {};
+local function trackConnection(conn)
+        table.insert(trackedConnections, conn);
+        return conn;
+end;
+
+local function disconnectList(list)
+        if type(list) ~= "table" then
+                return;
+        end;
+        for _, conn in ipairs(list) do
+                pcall(function()
+                        conn:Disconnect();
+                end);
+        end;
+end;
 
 local AUTO_PARRY_CONFIG_DIR = "AutoParryConfigs";
 local AUTO_PARRY_CONFIG_KEY = tostring(game.GameId);
 local AUTO_PARRY_CONFIG_PATH = AUTO_PARRY_CONFIG_DIR .. "/" .. AUTO_PARRY_CONFIG_KEY .. ".json";
 
 local function getTopbarConfigStore()
-	if type(getgenv) ~= "function" then
-		return nil;
-	end;
-	local ok, env = pcall(getgenv);
-	if not ok or type(env) ~= "table" then
-		return nil;
-	end;
-	env.AutoParryTopbarConfigs = env.AutoParryTopbarConfigs or {};
-	return env.AutoParryTopbarConfigs;
+        if type(getgenv) ~= "function" then
+                return nil;
+        end;
+        local ok, env = pcall(getgenv);
+        if not ok or type(env) ~= "table" then
+                return nil;
+        end;
+        env.AutoParryTopbarConfigs = env.AutoParryTopbarConfigs or {};
+        return env.AutoParryTopbarConfigs;
 end;
 
-local connections = {};
-local topbarState = {
-	touchOpt = nil,
-	touchLock = false,
-	topbarIconInstance = nil,
-	apOption = nil,
-	spamOption = nil,
-	spamAutoOption = nil,
-	preclickOption = nil,
-	pingDetectOption = nil,
-	visualizerOption = nil,
-	modeOption = nil,
-	modeDropdown = nil,
-	debugEnabled = false,
-	debugIconInstance = nil,
-	debugToggleOption = nil,
-	debugStateOption = nil,
-	debugTargetOption = nil,
-	debugBallsOption = nil,
-	debugCooldownOption = nil,
-	debugLastState = nil,
-	debugLastTarget = nil,
-	debugLastBalls = nil,
-	debugLastCooldown = nil,
-	debugNextCooldownUpdate = 0,
-	debugCooldownInterval = 0.1
-};
-local connect = function(name, connection)
-	connections[name] = connections[name] or {};
-	table.insert(connections[name], connection);
-	return connection;
-end;
-local disconnect = function(name)
-	if connections[name] then
-		for _, conn in connections[name] do
-			conn:Disconnect();
-		end;
-		connections[name] = nil;
-	end;
+local function isVisualizerEnabled()
+        return cfg.enabled == true;
 end;
 
-local LastInputConns = {};
-local PreferredInputConns = {};
-local LastInputPatched = false;
-
-local ApplyLastInputPatch = function()
-	if not IsOnMobile then
-		return;
-	end;
-	if getconnections and (not LastInputPatched) then
-		table.clear(LastInputConns);
-		table.clear(PreferredInputConns);
-		for _, c in getconnections(UserInputService.LastInputTypeChanged) do
-			table.insert(LastInputConns, c);
-			pcall(function()
-				if c.Disable then
-					c:Disable();
-				end;
-			end);
-		end;
-		local prefSignal;
-		pcall(function()
-			prefSignal = __lt.cm("UserInputService", "GetPropertyChangedSignal", "PreferredInput");
-		end);
-		if prefSignal then
-			for _, c in getconnections(prefSignal) do
-				table.insert(PreferredInputConns, c);
-				pcall(function()
-					if c.Disable then
-						c:Disable();
-					end;
-				end);
-			end;
-		end;
-	end;
-	pcall(function()
-		GuiService.TouchControlsEnabled = true;
-	end);
-	if connect and disconnect then
-		disconnect("_LastInputTouch");
-		connect("_LastInputTouch", (__lt.cm("GuiService", "GetPropertyChangedSignal", "TouchControlsEnabled")):Connect(function()
-			if IsOnMobile then
-				pcall(function()
-					GuiService.TouchControlsEnabled = true;
-				end);
-			end;
-		end));
-	else
-		(__lt.cm("GuiService", "GetPropertyChangedSignal", "TouchControlsEnabled")):Connect(function()
-			if IsOnMobile then
-				pcall(function()
-					GuiService.TouchControlsEnabled = true;
-				end);
-			end;
-		end);
-	end;
-	LastInputPatched = true;
-end;
-local RevertLastInputPatch = function()
-	if disconnect then
-		disconnect("_LastInputTouch");
-	end;
-	if getconnections then
-		if LastInputConns and #LastInputConns > 0 then
-			for _, c in LastInputConns do
-				pcall(function()
-					if c.Enable then
-						c:Enable();
-					end;
-				end);
-			end;
-		end;
-		if PreferredInputConns and #PreferredInputConns > 0 then
-			for _, c in PreferredInputConns do
-				pcall(function()
-					if c.Enable then
-						c:Enable();
-					end;
-				end);
-			end;
-		end;
-	end;
-	LastInputPatched = false;
+local function buildTopbarConfigSnapshot()
+        return {
+                apEnabled = parryState.apEnabled,
+                spamAuto = parryState.spamAuto,
+                preclick = parryState.preclick,
+                pingBasedDetection = parryState.pingBasedDetection,
+                visualizerEnabled = isVisualizerEnabled(),
+                visualizerProfile = cfg.profile,
+                debugEnabled = topbarState.debugEnabled,
+                touchLock = topbarState.touchLock
+        };
 end;
 
-local guiCHECKINGAHHHHH = function()
-	return gethui and gethui() or (__lt.cs("CoreGui", cloneref)):FindFirstChildWhichIsA("ScreenGui") or __lt.cs("CoreGui", cloneref) or (__lt.cs("Players", cloneref)).LocalPlayer:FindFirstChildWhichIsA("PlayerGui");
-end;
-local function purgeOldAutoParryArtifacts()
-	local ok, guiParent = pcall(guiCHECKINGAHHHHH);
-	if ok and guiParent then
-		for _, old in guiParent:QueryDescendants("Instance") do
-			if old.Name == "Range" or old.Name == "Distance" then
-				pcall(function()
-					old:Destroy();
-				end);
-			end;
-		end;
-	end;
-	for _, old in workspace:QueryDescendants("BasePart") do
-		if (old.Name == "Visualizer" or old.Name == "VisualizerNoUnit" or old.Name == "VisualizerFollowBall") then
-			pcall(function()
-				old:Destroy();
-			end);
-		end;
-	end;
-end;
-do
-	purgeOldAutoParryArtifacts();
-	local ok, guiParent = pcall(guiCHECKINGAHHHHH);
-	if ok and guiParent then
-		for _, n in {
-			"Range",
-			"Distance"
-		} do
-			local old = guiParent:FindFirstChild(n);
-			if old then
-				old:Destroy();
-			end;
-		end;
-	end;
+local function saveTopbarConfig()
+        local payload = buildTopbarConfigSnapshot();
+        local store = getTopbarConfigStore();
+        if store then
+                store[AUTO_PARRY_CONFIG_KEY] = payload;
+        end;
+        if type(writefile) ~= "function" then
+                return;
+        end;
+        if type(makefolder) == "function" then
+                pcall(makefolder, AUTO_PARRY_CONFIG_DIR);
+        end;
+        local ok, encoded = pcall(function()
+                return HttpService:JSONEncode(payload);
+        end);
+        if ok and type(encoded) == "string" then
+                pcall(writefile, AUTO_PARRY_CONFIG_PATH, encoded);
+        end;
 end;
 
-local localPlayer = Players.LocalPlayer;
-local character = localPlayer and localPlayer.Character;
-
-local function waitForChildFast(parent, name)
-	if not parent then
-		return nil;
-	end;
-	return parent:FindFirstChild(name) or parent:WaitForChild(name, 5);
+local function loadTopbarConfig()
+        local raw = nil;
+        if type(readfile) == "function" and type(isfile) == "function" and isfile(AUTO_PARRY_CONFIG_PATH) then
+                local ok, content = pcall(readfile, AUTO_PARRY_CONFIG_PATH);
+                if ok and type(content) == "string" and content ~= "" then
+                        local decodedOk, decoded = pcall(function()
+                                return HttpService:JSONDecode(content);
+                        end);
+                        if decodedOk and type(decoded) == "table" then
+                                raw = decoded;
+                        end;
+                end;
+        end;
+        if raw == nil then
+                local store = getTopbarConfigStore();
+                if store then
+                        raw = store[AUTO_PARRY_CONFIG_KEY];
+                end;
+        end;
+        raw = type(raw) == "table" and raw or {};
+        local visualizerEnabled = raw.visualizerEnabled;
+        if type(visualizerEnabled) ~= "boolean" then
+                visualizerEnabled = isVisualizerEnabled();
+        end;
+        local visualizerProfile = raw.visualizerProfile;
+        if type(visualizerProfile) ~= "string" or not Profiles[visualizerProfile] then
+                visualizerProfile = cfg.profile;
+        end;
+        return {
+                apEnabled = raw.apEnabled ~= false,
+                spamAuto = raw.spamAuto ~= false,
+                preclick = raw.preclick ~= false,
+                pingBasedDetection = raw.pingBasedDetection ~= false,
+                visualizerEnabled = visualizerEnabled,
+                visualizerProfile = visualizerProfile,
+                debugEnabled = raw.debugEnabled == true,
+                touchLock = raw.touchLock == true
+        };
 end;
 
--- === UPGRADED: Jitter-aware ping ===
-local _pingHistory = { samples = {}, lastValue = 0 };
-local function getPing()
-	local ok, value = pcall(function()
-		local net = Stats and Stats.Network;
-		local item = net and net.ServerStatsItem and net.ServerStatsItem["Data Ping"];
-		if not item then
-			return 0;
-		end;
-		local fn = item.GetValue;
-		if type(fn) == "function" then
-			return fn(item);
-		end;
-		return 0;
-	end);
-	if not ok or type(value) ~= "number" then
-		return 0;
-	end;
-	local h = _pingHistory;
-	table.insert(h.samples, value);
-	if #h.samples > 10 then
-		table.remove(h.samples, 1);
-	end;
-	local sum, minV, maxV = 0, value, value;
-	for _, v in h.samples do
-		sum += v;
-		if v < minV then minV = v end;
-		if v > maxV then maxV = v end;
-	end;
-	local avg = sum / #h.samples;
-	local jitter = maxV - minV;
-	h.lastValue = avg + jitter * 0.5;
-	return h.lastValue;
-end;
+local loadedConfig = loadTopbarConfig();
+parryState.apEnabled = loadedConfig.apEnabled;
+parryState.spam = false;
+parryState.spamAuto = loadedConfig.spamAuto;
+parryState.preclick = loadedConfig.preclick;
+parryState.pingBasedDetection = loadedConfig.pingBasedDetection;
+topbarState.debugEnabled = loadedConfig.debugEnabled;
+topbarState.touchLock = loadedConfig.touchLock;
+cfg.profile = loadedConfig.visualizerProfile;
+cfg.enabled = loadedConfig.visualizerEnabled;
 
-local VisualizerDefaults = {
-	enabled = false,
-	speedScale = 0.06,
-	minSize = 5,
-	maxSize = 200,
-	predictMaxSize = 400,
-	predictMinRadius = 10,
-	pingPredictScale = 0.1,
-	pingTimeScale = 0.001,
-	transparency = 0.3,
-	pinkTransparency = 0.55,
-	distanceDivisor = 10,
-	predictBase = 35,
-	predictExtra = 5,
-	profile = "Balance"
-};
-local VisualizerProfiles = {
-	Safe = {
-		speedScale = 0.045,
-		predictBase = 28,
-		predictExtra = 4,
-		distanceDivisor = 11,
-		pingPredictScale = 0.09,
-		pingTimeScale = 0.0012
-	},
-	Balance = {
-		speedScale = 0.06,
-		predictBase = 35,
-		predictExtra = 5,
-		distanceDivisor = 10,
-		pingPredictScale = 0.1,
-		pingTimeScale = 0.001
-	},
-	Brutal = {
-		speedScale = 0.08,
-		predictBase = 44,
-		predictExtra = 7,
-		distanceDivisor = 9,
-		pingPredictScale = 0.12,
-		pingTimeScale = 0.0009
-	}
-};
-local profileOrder = {
-	"Safe",
-	"Balance",
-	"Brutal"
-};
-local function normalizeVisualizerConfig()
-	local raw = (getgenv()).visualizer;
-	if type(raw) ~= "table" then
-		raw = {
-			enabled = raw == true
-		};
-	end;
-	for key, defaultValue in VisualizerDefaults do
-		if raw[key] == nil then
-			raw[key] = defaultValue;
-		end;
-	end;
-	(getgenv()).visualizer = raw;
-	return raw;
-end;
-local visualizerConfig = normalizeVisualizerConfig();
-visualizerConfig.profile = visualizerConfig.profile or VisualizerDefaults.profile;
-local visualizerState = {
-	speedScale = VisualizerDefaults.speedScale,
-	minSize = VisualizerDefaults.minSize,
-	maxSize = VisualizerDefaults.maxSize,
-	predictMaxSize = VisualizerDefaults.predictMaxSize,
-	predictMinRadius = VisualizerDefaults.predictMinRadius,
-	pingPredictScale = VisualizerDefaults.pingPredictScale,
-	pingTimeScale = VisualizerDefaults.pingTimeScale,
-	ringBaseTransparency = VisualizerDefaults.transparency,
-	ringPinkTransparency = VisualizerDefaults.pinkTransparency,
-	distanceDivisor = VisualizerDefaults.distanceDivisor,
-	predictBase = VisualizerDefaults.predictBase,
-	predictExtra = VisualizerDefaults.predictExtra,
-	ringSizeState = {},
-	ballVis = {},
-	visualizerAttached = true,
-	ringLimited = false
-};
-local parryState = {
-	resetToken = 0,
-	parCd = 0.7,
-	nextPar = 0,
-	lastParryTime = 0,
-	curFrame = 0,
-	lastQueueTime = 0,
-	stepAcc = 0,
-	stepDt = 1 / 120,
-	maxSub = 12,
-	activeParryBall = nil,
-	activeParryReleaseAt = 0,
-	clearActiveParryLock = nil,
-	pendingBalls = {},
-	pendingSet = {},
-	spam = false,
-	spamAuto = true,
-	spamWindowUntil = 0,
-	spamFastUntil = 0,
-	spamBurstUntil = 0,
-	spamNextAt = 0,
-	spamKeyDown = false,
-	directParryWindowAt = 0,
-	directParryWindowCount = 0,
-	apEnabled = true,
-	preclick = true,
-	pingBasedDetection = true,
-	apState = "Idle"
-};
-local ballState = {
-	wasInPredict = {},
-	lastBallSamples = {},
-	lastDistToPlayer = {},
-	lastBallVel = {},
-	lastBallMoveTime = {},
-	motionHistory = {},
-	curveState = {},
-	closeParryBlocked = {},
-	smoothedSpeed = {},
-	lastHighlightMatch = {},
-	lastCharHighlightEnabled = {},
-	lastParryPerBall = {},
-	predictEnterAt = {},
-	targetedSince = {},
-	targetStartDist = {},
-	lastAttrTargeted = {},
-	targetConfirmActive = {},
-	targetStateCache = {},
-	targetStateQueued = {},
-	targetStateDirty = {},
-	targetSignalDirty = {},
-	targetSignalConns = {},
-	targetCharConns = {},
-	targetSignalCharacter = nil,
-	targetCharacterRevision = 0,
-	baitUntil = {},
-	awaySince = {},
-	lastAwayFlag = {},
-	ballsMap = {},
-	ballList = {},
-	mainRealBall = {},
-	ballConns = {},
-	containerConns = {},
-	trackedConnections = {}
-};
-local function disconnectTargetSignalList(list)
-	if not list then
-		return;
-	end;
-	for _, conn in list do
-		pcall(function()
-			conn:Disconnect();
-		end);
-	end;
-end;
-local function markBallTargetSignalDirty(ball)
-	if ball then
-		ballState.targetSignalDirty[ball] = true;
-	end;
-end;
-local function bindTargetHighlightSignals(highlight, conns, dirtyFn)
-	if not (highlight and highlight:IsA("Highlight")) then
-		return;
-	end;
-	for _, prop in {
-		"FillColor",
-		"FillTransparency",
-		"Enabled"
-	} do
-		table.insert(conns, highlight:GetPropertyChangedSignal(prop):Connect(dirtyFn));
-	end;
-end;
-local function detachBallTargetSignals(ball)
-	disconnectTargetSignalList(ballState.targetSignalConns[ball]);
-	ballState.targetSignalConns[ball] = nil;
-	ballState.targetSignalDirty[ball] = nil;
-end;
-local function attachBallTargetSignals(ball)
-	if not (ball and ball:IsA("BasePart") and ball.Parent) then
-		return;
-	end;
-	detachBallTargetSignals(ball);
-	local conns = {};
-	local function dirty()
-		markBallTargetSignalDirty(ball);
-	end;
-	table.insert(conns, ball:GetPropertyChangedSignal("Color"):Connect(dirty));
-	table.insert(conns, ball.AttributeChanged:Connect(function(name)
-		if typeof(name) == "string" and name:lower() == "target" then
-			dirty();
-		end;
-	end));
-	for _, child in ball:GetChildren() do
-		if child:IsA("Highlight") then
-			bindTargetHighlightSignals(child, conns, dirty);
-		end;
-	end;
-	table.insert(conns, ball.ChildAdded:Connect(function(child)
-		if child:IsA("Highlight") then
-			bindTargetHighlightSignals(child, conns, dirty);
-			dirty();
-		end;
-	end));
-	table.insert(conns, ball.ChildRemoved:Connect(function(child)
-		if child:IsA("Highlight") then
-			dirty();
-		end;
-	end));
-	ballState.targetSignalConns[ball] = conns;
-	markBallTargetSignalDirty(ball);
-end;
-local function ensureCharacterTargetSignals(char)
-	if ballState.targetSignalCharacter == char then
-		return;
-	end;
-	disconnectTargetSignalList(ballState.targetCharConns);
-	ballState.targetCharConns = {};
-	ballState.targetSignalCharacter = char;
-	ballState.targetCharacterRevision = (ballState.targetCharacterRevision or 0) + 1;
-	if not (char and char.Parent) then
-		return;
-	end;
-	local conns = ballState.targetCharConns;
-	local function dirty()
-		ballState.targetCharacterRevision = (ballState.targetCharacterRevision or 0) + 1;
-	end;
-	for _, child in char:GetChildren() do
-		if child:IsA("Highlight") then
-			bindTargetHighlightSignals(child, conns, dirty);
-		end;
-	end;
-	table.insert(conns, char.ChildAdded:Connect(function(child)
-		if child:IsA("Highlight") then
-			bindTargetHighlightSignals(child, conns, dirty);
-			dirty();
-		end;
-	end));
-	table.insert(conns, char.ChildRemoved:Connect(function(child)
-		if child:IsA("Highlight") then
-			dirty();
-		end;
-	end));
-end;
-local function refreshVisualizerDerived()
-	local cfg = visualizerConfig;
-	visualizerState.speedScale = cfg.speedScale or VisualizerDefaults.speedScale;
-	visualizerState.minSize = cfg.minSize or VisualizerDefaults.minSize;
-	visualizerState.maxSize = cfg.maxSize or VisualizerDefaults.maxSize;
-	visualizerState.predictMaxSize = cfg.predictMaxSize or VisualizerDefaults.predictMaxSize;
-	visualizerState.predictMinRadius = cfg.predictMinRadius or VisualizerDefaults.predictMinRadius;
-	visualizerState.pingPredictScale = cfg.pingPredictScale or VisualizerDefaults.pingPredictScale;
-	visualizerState.pingTimeScale = cfg.pingTimeScale or VisualizerDefaults.pingTimeScale;
-	visualizerState.ringBaseTransparency = cfg.transparency or VisualizerDefaults.transparency;
-	visualizerState.ringPinkTransparency = cfg.pinkTransparency or VisualizerDefaults.pinkTransparency;
-	visualizerState.distanceDivisor = cfg.distanceDivisor or VisualizerDefaults.distanceDivisor;
-	visualizerState.predictBase = cfg.predictBase or VisualizerDefaults.predictBase;
-	visualizerState.predictExtra = cfg.predictExtra or VisualizerDefaults.predictExtra;
-end;
-refreshVisualizerDerived();
 local updateRingColors = function()
 end;
+
 local function updateTopbarCaption()
-	if not topbarState.topbarIconInstance then
-		return;
-	end;
-	local profileName = visualizerConfig.profile or VisualizerDefaults.profile;
-	topbarState.topbarIconInstance:setCaption("Mode: " .. profileName);
+        if topbarState.topbarIconInstance and topbarState.topbarIconInstance.setCaption then
+                topbarState.topbarIconInstance:setCaption("Mode: " .. cfg.profile);
+        end;
 end;
-local function isVisualizerEnabled()
-	local cfg = visualizerConfig;
-	if type(cfg) == "table" then
-		return cfg.enabled ~= false;
-	end;
-	return false;
+
+local function updateApLabel()
+        if topbarState.apOption then
+                topbarState.apOption:setLabel("AP: " .. (parryState.apEnabled and "ON" or "OFF"));
+        end;
 end;
+
 local function updateSpamLabel()
-	if not topbarState.spamOption then
-		return;
-	end;
-	local autoLabel = parryState.spamAuto and " [AUTO]" or "";
-	topbarState.spamOption:setLabel("Spam: " .. (parryState.spam and "ON" or "OFF") .. autoLabel);
+        if topbarState.spamOption then
+                topbarState.spamOption:setLabel("Spam: " .. (parryState.spam and "ON [MANUAL]" or "OFF"));
+        end;
 end;
+
 local function updateSpamAutoLabel()
-	if not topbarState.spamAutoOption then
-		return;
-	end;
-	topbarState.spamAutoOption:setLabel("AutoSpam: " .. (parryState.spamAuto and "ON" or "OFF"));
-end;
-local function applyVisualizerProfileValues(name)
-	local profile = VisualizerProfiles[name];
-	if not profile then
-		return false;
-	end;
-	for key, value in profile do
-		visualizerConfig[key] = value;
-	end;
-	visualizerConfig.profile = name;
-	refreshVisualizerDerived();
-	return true;
-end;
-local function buildTopbarConfigSnapshot()
-	return {
-		apEnabled = parryState.apEnabled,
-		spamAuto = parryState.spamAuto,
-		preclick = parryState.preclick,
-		pingBasedDetection = parryState.pingBasedDetection,
-		visualizerEnabled = isVisualizerEnabled(),
-		visualizerProfile = visualizerConfig.profile or VisualizerDefaults.profile,
-		debugEnabled = topbarState.debugEnabled,
-		touchLock = topbarState.touchLock
-	};
-end;
-local function normalizeTopbarConfig(raw)
-	raw = type(raw) == "table" and raw or {};
-	local visualizerEnabled = raw.visualizerEnabled;
-	if type(visualizerEnabled) ~= "boolean" then
-		visualizerEnabled = isVisualizerEnabled();
-	end;
-	local visualizerProfile = raw.visualizerProfile;
-	if type(visualizerProfile) ~= "string" or (not VisualizerProfiles[visualizerProfile]) then
-		visualizerProfile = visualizerConfig.profile or VisualizerDefaults.profile;
-	end;
-	return {
-		apEnabled = raw.apEnabled ~= false,
-		spamAuto = raw.spamAuto ~= false,
-		preclick = raw.preclick ~= false,
-		pingBasedDetection = raw.pingBasedDetection ~= false,
-		visualizerEnabled = visualizerEnabled,
-		visualizerProfile = visualizerProfile,
-		debugEnabled = raw.debugEnabled == true,
-		touchLock = raw.touchLock == true
-	};
-end;
-local function loadTopbarConfig()
-	local raw;
-	local store = getTopbarConfigStore();
-	if type(readfile) == "function" and type(isfile) == "function" and isfile(AUTO_PARRY_CONFIG_PATH) then
-		local ok, content = pcall(readfile, AUTO_PARRY_CONFIG_PATH);
-		if ok and type(content) == "string" and content ~= "" then
-			local decodedOk, decoded = pcall(function()
-				return HttpService:JSONDecode(content);
-			end);
-			if decodedOk and type(decoded) == "table" then
-				raw = decoded;
-			end;
-		end;
-	end;
-	if raw == nil and store then
-		raw = store[AUTO_PARRY_CONFIG_KEY];
-	end;
-	return normalizeTopbarConfig(raw);
-end;
-local function saveTopbarConfig()
-	local payload = buildTopbarConfigSnapshot();
-	local store = getTopbarConfigStore();
-	if store then
-		store[AUTO_PARRY_CONFIG_KEY] = payload;
-	end;
-	if type(writefile) ~= "function" then
-		return;
-	end;
-	if type(makefolder) == "function" then
-		pcall(makefolder, AUTO_PARRY_CONFIG_DIR);
-	end;
-	local ok, encoded = pcall(function()
-		return HttpService:JSONEncode(payload);
-	end);
-	if ok and type(encoded) == "string" then
-		pcall(writefile, AUTO_PARRY_CONFIG_PATH, encoded);
-	end;
-end;
-local loadedTopbarConfig = loadTopbarConfig();
-parryState.apEnabled = loadedTopbarConfig.apEnabled;
-parryState.spam = false;
-parryState.spamAuto = loadedTopbarConfig.spamAuto;
-parryState.preclick = loadedTopbarConfig.preclick;
-parryState.pingBasedDetection = loadedTopbarConfig.pingBasedDetection;
-topbarState.debugEnabled = loadedTopbarConfig.debugEnabled;
-topbarState.touchLock = loadedTopbarConfig.touchLock;
-applyVisualizerProfileValues(loadedTopbarConfig.visualizerProfile);
-visualizerConfig.enabled = loadedTopbarConfig.visualizerEnabled;
-(getgenv()).visualizer = visualizerConfig;
-if topbarState.touchLock then
-	ApplyLastInputPatch();
+        if topbarState.spamAutoOption then
+                local suffix = parryState.clashActive and " [CLASH]" or "";
+                topbarState.spamAutoOption:setLabel("AutoSpam: " .. (parryState.spamAuto and "ON" or "OFF") .. suffix);
+        end;
 end;
 
 local function updatePreclickLabel()
-	if not topbarState.preclickOption then
-		return;
-	end;
-	topbarState.preclickOption:setLabel("Preclick: " .. (parryState.preclick and "ON" or "OFF"));
-end;
-local function updateApLabel()
-	if not topbarState.apOption then
-		return;
-	end;
-	topbarState.apOption:setLabel("AP: " .. (parryState.apEnabled and "ON" or "OFF"));
-end;
-local function updatePingDetectLabel()
-	if not topbarState.pingDetectOption then
-		return;
-	end;
-	topbarState.pingDetectOption:setLabel("Ping Detect: " .. (parryState.pingBasedDetection and "ON" or "OFF"));
-end;
-local function updateVisualizerLabel()
-	if not topbarState.visualizerOption then
-		return;
-	end;
-	topbarState.visualizerOption:setLabel("Visual: " .. (isVisualizerEnabled() and "ON" or "OFF"));
-end;
-local function updateModeLabel()
-	if not topbarState.modeOption then
-		return;
-	end;
-	local profileName = visualizerConfig.profile or VisualizerDefaults.profile;
-	topbarState.modeOption:setLabel("Mode: " .. profileName);
-	updateTopbarCaption();
-end;
-local function updateDebugMenu(numBalls, anyTargeted, nowTime, force)
-	if not topbarState.debugEnabled or not topbarState.debugIconInstance then
-		return;
-	end;
-	local state = parryState.apState or "Idle";
-	if force or topbarState.debugLastState ~= state then
-		topbarState.debugLastState = state;
-		if topbarState.debugStateOption then
-			topbarState.debugStateOption:setLabel("State: " .. state);
-		end;
-		if topbarState.debugIconInstance.setCaption then
-			topbarState.debugIconInstance:setCaption(state);
-		end;
-	end;
-	local targeted = anyTargeted == true;
-	if force or topbarState.debugLastTarget ~= targeted then
-		topbarState.debugLastTarget = targeted;
-		if topbarState.debugTargetOption then
-			topbarState.debugTargetOption:setLabel("Targeted: " .. (targeted and "Yes" or "No"));
-		end;
-	end;
-	local ballCount = numBalls or 0;
-	if force or topbarState.debugLastBalls ~= ballCount then
-		topbarState.debugLastBalls = ballCount;
-		if topbarState.debugBallsOption then
-			topbarState.debugBallsOption:setLabel("Balls: " .. tostring(ballCount));
-		end;
-	end;
-	local nowT = nowTime or tick();
-	if force or nowT >= (topbarState.debugNextCooldownUpdate or 0) then
-		topbarState.debugNextCooldownUpdate = nowT + (topbarState.debugCooldownInterval or 0.1);
-		local cooldownText = string.format("CD: %.2fs", math.max((parryState.nextPar or 0) - nowT, 0));
-		if force or topbarState.debugLastCooldown ~= cooldownText then
-			topbarState.debugLastCooldown = cooldownText;
-			if topbarState.debugCooldownOption then
-				topbarState.debugCooldownOption:setLabel(cooldownText);
-			end;
-		end;
-	end;
-end;
-local function iconHide(ico)
-	if ico and ico.setEnabled then
-		ico:setEnabled(false);
-	end;
-end;
-local function iconShow(ico)
-	if ico and ico.setEnabled then
-		ico:setEnabled(true);
-	end;
-end;
-local function setApEnabled(value)
-	local old = parryState.apEnabled;
-	parryState.apEnabled = value == true;
-	if old and (not parryState.apEnabled) then
-		if parryState.spamAuto and parryState.spam then
-			parryState.spam = false;
-			parryState.spamKeyDown = false;
-			updateSpamLabel();
-		end;
-		parryState.nextPar = 0;
-		parryState.lastParryTime = 0;
-		parryState.spamWindowUntil = 0;
-		parryState.spamFastUntil = 0;
-		parryState.spamBurstUntil = 0;
-		parryState.spamNextAt = 0;
-		if parryState.spamKeyDown then
-			setSpamKeyState(false);
-			parryState.spamKeyDown = false;
-		end;
-		parryState.directParryWindowAt = 0;
-		parryState.directParryWindowCount = 0;
-		if parryState.clearActiveParryLock then
-			parryState.clearActiveParryLock(nil);
-		end;
-		visualizerState.ringLimited = false;
-		table.clear(ballState.lastBallSamples);
-		table.clear(ballState.lastDistToPlayer);
-		table.clear(ballState.lastBallVel);
-		table.clear(ballState.lastBallMoveTime);
-		table.clear(ballState.motionHistory);
-		table.clear(ballState.curveState);
-		table.clear(ballState.smoothedSpeed);
-		table.clear(ballState.closeParryBlocked);
-		table.clear(ballState.predictEnterAt);
-		table.clear(ballState.wasInPredict);
-		table.clear(ballState.lastHighlightMatch);
-		table.clear(ballState.lastCharHighlightEnabled);
-		table.clear(ballState.targetedSince);
-		table.clear(ballState.targetStartDist);
-		table.clear(ballState.lastAttrTargeted);
-		table.clear(ballState.targetConfirmActive);
-		table.clear(ballState.targetStateCache);
-		table.clear(ballState.targetStateQueued);
-		table.clear(ballState.targetStateDirty);
-		table.clear(ballState.lastParryPerBall);
-		table.clear(ballState.baitUntil);
-		table.clear(ballState.awaySince);
-		table.clear(ballState.lastAwayFlag);
-		table.clear(parryState.pendingBalls);
-		table.clear(parryState.pendingSet);
-	end;
-	updateApLabel();
-	saveTopbarConfig();
-end;
-local function toggleSpam()
-	parryState.spam = not parryState.spam;
-	if not parryState.spam and parryState.spamKeyDown then
-		setSpamKeyState(false);
-		parryState.spamKeyDown = false;
-		parryState.spamNextAt = 0;
-	end;
-	updateSpamLabel();
-	updateRingColors();
-	saveTopbarConfig();
-end;
-local function toggleSpamAuto()
-	parryState.spamAuto = not parryState.spamAuto;
-	updateSpamAutoLabel();
-	updateSpamLabel();
-	saveTopbarConfig();
-end;
-local function togglePreclick()
-	parryState.preclick = not parryState.preclick;
-	updatePreclickLabel();
-	saveTopbarConfig();
-end;
-local function togglePingBasedDetection()
-	parryState.pingBasedDetection = not parryState.pingBasedDetection;
-	updatePingDetectLabel();
-	saveTopbarConfig();
+        if topbarState.preclickOption then
+                topbarState.preclickOption:setLabel("Preclick: " .. (parryState.preclick and "ON" or "OFF"));
+        end;
 end;
 
--- === UPGRADED: adaptive preclick lead ===
-local function getPreclickLead(pingMs)
-	local ping = math.clamp(pingMs or 0, 0, 250);
-	local rtt = ping * 0.002;
-	local jitterBuffer = 0.008;
-	local lead = 0.055 + math.clamp(rtt, 0, 0.09) + jitterBuffer;
-	return math.clamp(lead, 0.055, 0.16);
+local function updatePingDetectLabel()
+        if topbarState.pingDetectOption then
+                topbarState.pingDetectOption:setLabel("Ping Detect: " .. (parryState.pingBasedDetection and "ON" or "OFF"));
+        end;
+end;
+
+local function updateVisualizerLabel()
+        if topbarState.visualizerOption then
+                topbarState.visualizerOption:setLabel("Visual: " .. (isVisualizerEnabled() and "ON" or "OFF"));
+        end;
+end;
+
+local function updateModeLabel()
+        if topbarState.modeOption then
+                topbarState.modeOption:setLabel("Mode: " .. cfg.profile);
+        end;
+        updateTopbarCaption();
+end;
+
+local function updateDebugMenu(numBalls, anyTargeted, nowTime, force)
+        if not topbarState.debugEnabled or not topbarState.debugIconInstance then
+                return;
+        end;
+        local state = parryState.apState or "Idle";
+        if state == "Parried" and parryState.lastParryReason then
+                state = state .. " (" .. parryState.lastParryReason .. ")";
+        end;
+        if force or topbarState.debugLastState ~= state then
+                topbarState.debugLastState = state;
+                if topbarState.debugStateOption then
+                        topbarState.debugStateOption:setLabel("State: " .. state);
+                end;
+                if topbarState.debugIconInstance.setCaption then
+                        topbarState.debugIconInstance:setCaption(state);
+                end;
+        end;
+        local targeted = anyTargeted == true;
+        if force or topbarState.debugLastTarget ~= targeted then
+                topbarState.debugLastTarget = targeted;
+                if topbarState.debugTargetOption then
+                        topbarState.debugTargetOption:setLabel("Targeted: " .. (targeted and "Yes" or "No"));
+                end;
+        end;
+        local ballCount = numBalls or 0;
+        if force or topbarState.debugLastBalls ~= ballCount then
+                topbarState.debugLastBalls = ballCount;
+                if topbarState.debugBallsOption then
+                        topbarState.debugBallsOption:setLabel("Balls: " .. tostring(ballCount));
+                end;
+        end;
+        local nowT = nowTime or tick();
+        if force or nowT >= (topbarState.debugNextCooldownUpdate or 0) then
+                topbarState.debugNextCooldownUpdate = nowT + 0.1;
+                local cooldownText = string.format("CD: %.2fs", math.max((parryState.nextPar or 0) - nowT, 0));
+                if force or topbarState.debugLastCooldown ~= cooldownText then
+                        topbarState.debugLastCooldown = cooldownText;
+                        if topbarState.debugCooldownOption then
+                                topbarState.debugCooldownOption:setLabel(cooldownText);
+                        end;
+                end;
+        end;
+end;
+
+local function iconHide(ico)
+        if ico and ico.setEnabled then
+                ico:setEnabled(false);
+        end;
+end;
+
+local function iconShow(ico)
+        if ico and ico.setEnabled then
+                ico:setEnabled(true);
+        end;
+end;
+
+local lastInputConns = {};
+local preferredInputConns = {};
+local touchLockConn = nil;
+local lastInputPatched = false;
+
+local function applyLastInputPatch()
+        if not IsOnMobile or lastInputPatched then
+                return;
+        end;
+        if type(getconnections) == "function" then
+                lastInputConns = {};
+                preferredInputConns = {};
+                local ok, conns = pcall(getconnections, UserInputService.LastInputTypeChanged);
+                if ok and type(conns) == "table" then
+                        for _, conn in ipairs(conns) do
+                                table.insert(lastInputConns, conn);
+                                pcall(function()
+                                        if conn.Disable then
+                                                conn:Disable();
+                                        end;
+                                end);
+                        end;
+                end;
+                local prefSignal = nil;
+                pcall(function()
+                        prefSignal = UserInputService:GetPropertyChangedSignal("PreferredInput");
+                end);
+                if prefSignal then
+                        local ok2, conns2 = pcall(getconnections, prefSignal);
+                        if ok2 and type(conns2) == "table" then
+                                for _, conn in ipairs(conns2) do
+                                        table.insert(preferredInputConns, conn);
+                                        pcall(function()
+                                                if conn.Disable then
+                                                        conn:Disable();
+                                                end;
+                                        end);
+                                end;
+                        end;
+                end;
+        end;
+        pcall(function()
+                GuiService.TouchControlsEnabled = true;
+        end);
+        touchLockConn = GuiService:GetPropertyChangedSignal("TouchControlsEnabled"):Connect(function()
+                if IsOnMobile and topbarState.touchLock then
+                        pcall(function()
+                                GuiService.TouchControlsEnabled = true;
+                        end);
+                end;
+        end);
+        lastInputPatched = true;
+end;
+
+local function revertLastInputPatch()
+        if touchLockConn then
+                pcall(function()
+                        touchLockConn:Disconnect();
+                end);
+                touchLockConn = nil;
+        end;
+        for _, conn in ipairs(lastInputConns) do
+                pcall(function()
+                        if conn.Enable then
+                                conn:Enable();
+                        end;
+                end);
+        end;
+        for _, conn in ipairs(preferredInputConns) do
+                pcall(function()
+                        if conn.Enable then
+                                conn:Enable();
+                        end;
+                end);
+        end;
+        lastInputConns = {};
+        preferredInputConns = {};
+        lastInputPatched = false;
+end;
+
+local function setApEnabled(value)
+        parryState.apEnabled = value == true;
+        if not parryState.apEnabled then
+                parryState.nextPar = 0;
+                parryState.activeParryBall = nil;
+                parryState.activeParryReleaseAt = 0;
+                parryState.clashUntil = 0;
+                if parryState.clashActive then
+                        parryState.clashActive = false;
+                        updateSpamAutoLabel();
+                end;
+                ballState.targetActive = {};
+                ballState.lastParryPerBall = {};
+        end;
+        updateApLabel();
+        saveTopbarConfig();
+end;
+
+local function toggleSpam()
+        parryState.spam = not parryState.spam;
+        if not parryState.spam and parryState.spamKeyDown then
+                setSpamKeyState(false);
+                parryState.spamKeyDown = false;
+                parryState.spamNextAt = 0;
+        end;
+        updateSpamLabel();
+        updateRingColors();
+        saveTopbarConfig();
+end;
+
+local function toggleSpamAuto()
+        parryState.spamAuto = not parryState.spamAuto;
+        if not parryState.spamAuto then
+                parryState.clashUntil = 0;
+                parryState.clashActive = false;
+        end;
+        updateSpamAutoLabel();
+        updateSpamLabel();
+        saveTopbarConfig();
+end;
+
+local function togglePreclick()
+        parryState.preclick = not parryState.preclick;
+        updatePreclickLabel();
+        saveTopbarConfig();
+end;
+
+local function togglePingBasedDetection()
+        parryState.pingBasedDetection = not parryState.pingBasedDetection;
+        updatePingDetectLabel();
+        saveTopbarConfig();
 end;
 
 local function toggleVisualizer()
-	visualizerConfig.enabled = not isVisualizerEnabled();
-	(getgenv()).visualizer = visualizerConfig;
-	updateVisualizerLabel();
-	saveTopbarConfig();
+        cfg.enabled = not isVisualizerEnabled();
+        updateVisualizerLabel();
+        saveTopbarConfig();
 end;
+
 local function applyProfile(name)
-	if not applyVisualizerProfileValues(name) then
-		return;
-	end;
-	(getgenv()).visualizer = visualizerConfig;
-	updateModeLabel();
-	saveTopbarConfig();
+        if not Profiles[name] then
+                return;
+        end;
+        cfg.profile = name;
+        updateModeLabel();
+        saveTopbarConfig();
 end;
-local function findProfileIndex(name)
-	for idx, profileName in profileOrder do
-		if profileName == name then
-			return idx;
-		end;
-	end;
-	return nil;
-end;
+
 local function cycleProfile()
-	local current = visualizerConfig.profile or VisualizerDefaults.profile;
-	local idx = findProfileIndex(current) or 1;
-	local nextIdx = idx % (#profileOrder) + 1;
-	applyProfile(profileOrder[nextIdx]);
+        local idx = 1;
+        for i, name in ipairs(profileOrder) do
+                if name == cfg.profile then
+                        idx = i;
+                        break;
+                end;
+        end;
+        applyProfile(profileOrder[idx % #profileOrder + 1]);
 end;
-local function setupDebugIcon(IconModule)
-	local existing = IconModule.getIcon and IconModule.getIcon("APDebug");
-	if existing then
-		iconHide(existing);
-	end;
-	local icon = IconModule.new();
-	icon:disableOverlay(true);
-	((icon:setName("APDebug")):setImage("rbxassetid://11348555035")):align("Right");
-	topbarState.debugIconInstance = icon;
-	local menu = icon:addMenu();
-	topbarState.debugStateOption = (menu:new()):setLabel("State: " .. parryState.apState);
-	topbarState.debugTargetOption = (menu:new()):setLabel("Targeted: No");
-	topbarState.debugBallsOption = (menu:new()):setLabel("Balls: 0");
-	topbarState.debugCooldownOption = (menu:new()):setLabel("CD: 0.00s");
-	if icon.setCaption then
-		icon:setCaption(parryState.apState);
-	end;
-end;
+
+local setupDebugIcon = nil;
 local function setDebugEnabled(value, IconModule)
-	topbarState.debugEnabled = value == true;
-	if topbarState.debugEnabled then
-		if topbarState.debugIconInstance then
-			iconShow(topbarState.debugIconInstance);
-		elseif IconModule then
-			setupDebugIcon(IconModule);
-		end;
-		topbarState.debugLastState = nil;
-		topbarState.debugLastTarget = nil;
-		topbarState.debugLastBalls = nil;
-		topbarState.debugLastCooldown = nil;
-		topbarState.debugNextCooldownUpdate = 0;
-		updateDebugMenu(0, false, tick(), true);
-	else
-		iconHide(topbarState.debugIconInstance);
-		topbarState.debugNextCooldownUpdate = 0;
-	end;
-	if topbarState.debugToggleOption then
-		topbarState.debugToggleOption:setLabel("Debug: " .. (topbarState.debugEnabled and "ON" or "OFF"));
-	end;
-	saveTopbarConfig();
+        topbarState.debugEnabled = value == true;
+        if topbarState.debugEnabled then
+                if topbarState.debugIconInstance then
+                        iconShow(topbarState.debugIconInstance);
+                elseif IconModule and setupDebugIcon then
+                        setupDebugIcon(IconModule);
+                end;
+                topbarState.debugLastState = nil;
+                topbarState.debugLastTarget = nil;
+                topbarState.debugLastBalls = nil;
+                topbarState.debugLastCooldown = nil;
+                topbarState.debugNextCooldownUpdate = 0;
+                updateDebugMenu(0, false, tick(), true);
+        else
+                iconHide(topbarState.debugIconInstance);
+        end;
+        if topbarState.debugToggleOption then
+                topbarState.debugToggleOption:setLabel("Debug: " .. (topbarState.debugEnabled and "ON" or "OFF"));
+        end;
+        saveTopbarConfig();
 end;
+
 local function setTouchLockEnabled(value)
-	topbarState.touchLock = value == true;
-	if topbarState.touchLock then
-		ApplyLastInputPatch();
-	else
-		RevertLastInputPatch();
-	end;
-	if topbarState.touchOpt then
-		topbarState.touchOpt:setLabel("TouchLock: " .. (topbarState.touchLock and "ON" or "OFF"));
-	end;
-	saveTopbarConfig();
+        topbarState.touchLock = value == true;
+        if topbarState.touchLock then
+                applyLastInputPatch();
+        else
+                revertLastInputPatch();
+        end;
+        if topbarState.touchOpt then
+                topbarState.touchOpt:setLabel("TouchLock: " .. (topbarState.touchLock and "ON" or "OFF"));
+        end;
+        saveTopbarConfig();
 end;
-local function setupTopbarIcon()
-	local ok, IconModule = pcall(function()
-		return (loadstring(game:HttpGet("https://ltseverydayyou.gitlab.io/uuuuuuu/Icon.luau")))();
-	end);
-	if not ok or (not IconModule) then
-		return;
-	end;
-	local existing = IconModule.getIcon and IconModule.getIcon("AutoParry");
-	if existing then
-		iconHide(existing);
-	end;
-	local icon = IconModule.new();
-	(((icon:setName("AutoParry")):setLabel("Auto Parry")):setImage("rbxassetid://11322093465")):align("Center");
-	topbarState.topbarIconInstance = icon;
-	local dropdown = icon:addMenu();
-	topbarState.visualizerOption = (dropdown:new()):setLabel("Visual: OFF");
-	topbarState.visualizerOption:oneClick(function()
-		toggleVisualizer();
-	end);
-	topbarState.apOption = (dropdown:new()):setLabel("AP: ON");
-	topbarState.apOption:oneClick(function()
-		setApEnabled(not parryState.apEnabled);
-	end);
-	topbarState.modeOption = (dropdown:new()):setLabel("Mode: " .. (visualizerConfig.profile or VisualizerDefaults.profile));
-	topbarState.modeOption:oneClick(function()
-		cycleProfile();
-	end);
-	topbarState.modeDropdown = topbarState.modeOption:addMenu();
-	topbarState.spamOption = (dropdown:new()):setLabel("Spam: OFF");
-	topbarState.spamOption:oneClick(function()
-		toggleSpam();
-	end);
-	topbarState.spamAutoOption = (dropdown:new()):setLabel("AutoSpam: ON");
-	topbarState.spamAutoOption:oneClick(function()
-		toggleSpamAuto();
-	end);
-	topbarState.preclickOption = (dropdown:new()):setLabel("Preclick: ON");
-	topbarState.preclickOption:oneClick(function()
-		togglePreclick();
-	end);
-	topbarState.pingDetectOption = (dropdown:new()):setLabel("Ping Detect: ON");
-	topbarState.pingDetectOption:oneClick(function()
-		togglePingBasedDetection();
-	end);
-	topbarState.debugToggleOption = (dropdown:new()):setLabel("Debug: OFF");
-	topbarState.debugToggleOption:oneClick(function()
-		setDebugEnabled(not topbarState.debugEnabled, IconModule);
-	end);
-	if IsOnMobile then
-		topbarState.touchOpt = (dropdown:new()):setLabel("TouchLock: " .. (topbarState.touchLock and "ON" or "OFF"));
-		topbarState.touchOpt:oneClick(function()
-			setTouchLockEnabled(not topbarState.touchLock);
-		end);
-	end;
-	local function addModeEntry(name)
-		local entry = (topbarState.modeDropdown:new()):setLabel(name);
-		entry:oneClick(function()
-			applyProfile(name);
-		end);
-	end;
-	for _, name in profileOrder do
-		addModeEntry(name);
-	end;
-	updateApLabel();
-	updateSpamLabel();
-	updateSpamAutoLabel();
-	updatePreclickLabel();
-	updatePingDetectLabel();
-	updateVisualizerLabel();
-	updateModeLabel();
-	updateDebugMenu(0, false, tick());
-	if topbarState.debugEnabled then
-		setDebugEnabled(true, IconModule);
-	end;
+
+local _pingHistory = { samples = {}, lastValue = 0 };
+local function getPing()
+        local ok, value = pcall(function()
+                local net = Stats and Stats.Network;
+                local item = net and net.ServerStatsItem and net.ServerStatsItem["Data Ping"];
+                if not item then
+                        return 0;
+                end;
+                return item:GetValue();
+        end);
+        if not ok or type(value) ~= "number" then
+                return _pingHistory.lastValue or 0;
+        end;
+        local h = _pingHistory;
+        table.insert(h.samples, value);
+        if #h.samples > 10 then
+                table.remove(h.samples, 1);
+        end;
+        local sum, minV, maxV = 0, value, value;
+        for _, v in ipairs(h.samples) do
+                sum = sum + v;
+                if v < minV then
+                        minV = v;
+                end;
+                if v > maxV then
+                        maxV = v;
+                end;
+        end;
+        local avg = sum / #h.samples;
+        local jitter = maxV - minV;
+        h.lastValue = avg + jitter * 0.5;
+        return h.lastValue;
 end;
-setupTopbarIcon();
+
+local function getPreclickLead(pingMs)
+        local oneWay = math.clamp(pingMs or 0, 0, 250) / 2000;
+        return math.clamp(0.045 + oneWay, 0.045, 0.17);
+end;
+
 local function ensureIdentity()
-	pcall(function()
-		local level = 8;
-		if setidentity then
-			setidentity(level);
-		elseif setthreadidentity then
-			setthreadidentity(level);
-		elseif syn and syn.set_thread_identity then
-			syn.set_thread_identity(level);
-		elseif set_thread_identity then
-			set_thread_identity(level);
-		end;
-	end);
+        pcall(function()
+                if setidentity then
+                        setidentity(8);
+                elseif setthreadidentity then
+                        setthreadidentity(8);
+                elseif syn and syn.set_thread_identity then
+                        syn.set_thread_identity(8);
+                elseif set_thread_identity then
+                        set_thread_identity(8);
+                end;
+        end);
 end;
-if getgenv().AutoParryCleanup then
-	getgenv().AutoParryCleanup();
+
+local function guiParent()
+        local ok, ui = pcall(gethui);
+        if ok and ui then
+                return ui;
+        end;
+        local coreGui = __lt.cs("CoreGui", cloneref);
+        if coreGui then
+                return coreGui:FindFirstChildWhichIsA("ScreenGui") or coreGui;
+        end;
+        if localPlayer then
+                return localPlayer:FindFirstChildWhichIsA("PlayerGui");
+        end;
+        return nil;
 end;
-if topbarState.touchLock then
-	ApplyLastInputPatch();
+
+local function purgeOldAutoParryArtifacts()
+        pcall(function()
+                local parent = guiParent();
+                if parent then
+                        for _, old in ipairs(parent:QueryDescendants("Instance")) do
+                                if old.Name == "Range" or old.Name == "Distance" then
+                                        pcall(function()
+                                                old:Destroy();
+                                        end);
+                                end;
+                        end;
+                end;
+        end);
+        pcall(function()
+                for _, old in ipairs(workspace:QueryDescendants("BasePart")) do
+                        if old.Name == "Visualizer" or old.Name == "VisualizerNoUnit" or old.Name == "VisualizerFollowBall" then
+                                pcall(function()
+                                        old:Destroy();
+                                end);
+                        end;
+                end;
+        end);
 end;
-local function colorsClose(a, b, tol)
-	if not (a and b) then
-		return false;
-	end;
-	tol = tol or 0.05;
-	return math.abs(a.R - b.R) <= tol and math.abs(a.G - b.G) <= tol and math.abs(a.B - b.B) <= tol;
+
+if type(getgenv) == "function" then
+        local ok, env = pcall(getgenv);
+        if ok and type(env) == "table" and type(env.AutoParryCleanup) == "function" then
+                pcall(env.AutoParryCleanup);
+        end;
 end;
+purgeOldAutoParryArtifacts();
+
 local function round(num, places)
-	local mult = 10 ^ (places or 0);
-	return math.floor((num * mult + 0.5)) / mult;
+        local mult = 10 ^ (places or 0);
+        return math.floor(num * mult + 0.5) / mult;
 end;
+
 local function newRing(name, color)
-	ensureIdentity();
-	local part = Instance.new("Part");
-	part.Name = name;
-	part.Anchored = true;
-	part.Size = Vector3.new(10, 0.4, 10);
-	part.Color = color;
-	part.CanCollide = false;
-	part.CastShadow = false;
-	part.CanQuery = false;
-	part.Transparency = visualizerState.ringBaseTransparency;
-	local mesh = Instance.new("SpecialMesh");
-	mesh.MeshType = Enum.MeshType.FileMesh;
-	mesh.MeshId = "rbxassetid://471124075";
-	mesh.Scale = Vector3.new(0.067, 0.1, 0.067);
-	mesh.Parent = part;
-	part.Parent = workspace;
-	return part;
+        ensureIdentity();
+        local part = Instance.new("Part");
+        part.Name = name;
+        part.Anchored = true;
+        part.Size = Vector3.new(10, 0.4, 10);
+        part.Color = color;
+        part.CanCollide = false;
+        part.CastShadow = false;
+        part.CanQuery = false;
+        part.Transparency = visualizerState.ringBaseTransparency;
+        local mesh = Instance.new("SpecialMesh");
+        mesh.MeshType = Enum.MeshType.FileMesh;
+        mesh.MeshId = "rbxassetid://471124075";
+        mesh.Scale = Vector3.new(0.067, 0.1, 0.067);
+        mesh.Parent = part;
+        part.Parent = workspace;
+        return part;
 end;
+
 local ringPlayer = newRing("Visualizer", Color3.new(1, 0, 0));
 local ringPlayerNoUnit = ringPlayer:Clone();
 ringPlayerNoUnit.Name = "VisualizerNoUnit";
 ringPlayerNoUnit.Color = Color3.new(1, 0, 1);
-ringPlayerNoUnit.Transparency = 0.55;
+ringPlayerNoUnit.Transparency = visualizerState.ringPinkTransparency;
 ringPlayerNoUnit.Parent = workspace;
+
 local function rescaleRing(part, diameter, overrideMax, dt)
-	local target = math.clamp(diameter or 10, visualizerState.minSize, overrideMax or visualizerState.maxSize);
-	local current = visualizerState.ringSizeState[part] or part and part.Size.X or target;
-	local alpha = dt and math.clamp(dt / 0.05, 0.08, 0.6) or 0.35;
-	local size = current + (target - current) * alpha;
-	visualizerState.ringSizeState[part] = size;
-	part.Size = Vector3.new(size, 0.4, size);
-	local mesh = part:FindFirstChildOfClass("SpecialMesh");
-	if mesh then
-		local factor = size / 10;
-		mesh.Scale = Vector3.new(0.067 * factor, 0.1, 0.067 * factor);
-		mesh.Offset = Vector3.new(0, -(0.2 * factor - 0.2), 0);
-	end;
-	return target;
+        if not part then
+                return 0;
+        end;
+        local target = math.clamp(diameter or 10, 5, overrideMax or 200);
+        local current = visualizerState.ringSizeState[part] or part.Size.X or target;
+        local alpha = dt and math.clamp(dt / 0.05, 0.08, 0.6) or 0.35;
+        local size = current + (target - current) * alpha;
+        visualizerState.ringSizeState[part] = size;
+        part.Size = Vector3.new(size, 0.4, size);
+        local mesh = part:FindFirstChildOfClass("SpecialMesh");
+        if mesh then
+                local factor = size / 10;
+                mesh.Scale = Vector3.new(0.067 * factor, 0.1, 0.067 * factor);
+                mesh.Offset = Vector3.new(0, -(0.2 * factor - 0.2), 0);
+        end;
+        return target;
 end;
+
 local function newBillboard(name, size, studsOffset, includeMulti)
-	ensureIdentity();
-	local gui = Instance.new("BillboardGui");
-	gui.Name = name;
-	gui.Parent = guiCHECKINGAHHHHH();
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling;
-	gui.LightInfluence = 1;
-	gui.Size = size;
-	gui.StudsOffset = studsOffset or Vector3.new(0, 5, 0);
-	gui.Enabled = true;
-	gui.AlwaysOnTop = true;
-	local text = Instance.new("TextLabel");
-	text.Name = "Text";
-	text.Parent = gui;
-	text.BackgroundColor3 = Color3.fromRGB(255, 255, 255);
-	text.BackgroundTransparency = 1;
-	text.BorderColor3 = Color3.fromRGB(0, 0, 0);
-	text.BorderSizePixel = 0;
-	text.Size = UDim2.new(1, 0, 0.55, 0);
-	text.Position = UDim2.new(0, 0, 0.45, 0);
-	text.Font = Enum.Font.FredokaOne;
-	text.Text = "100";
-	text.TextColor3 = Color3.fromRGB(255, 255, 255);
-	text.TextScaled = true;
-	text.TextSize = 14;
-	text.TextStrokeTransparency = 0;
-	text.TextWrapped = true;
-	local textMulti;
-	if includeMulti then
-		textMulti = text:Clone();
-		textMulti.Name = "TextMulti";
-		textMulti.TextTransparency = 0.5;
-		textMulti.TextStrokeTransparency = 0.5;
-		textMulti.Size = UDim2.new(1, 0, 0.45, 0);
-		textMulti.Position = UDim2.new(0, 0, 0, 0);
-		textMulti.Text = "1x";
-		textMulti.Parent = gui;
-	end;
-	return gui, text, textMulti;
+        ensureIdentity();
+        local gui = Instance.new("BillboardGui");
+        gui.Name = name;
+        gui.Parent = guiParent();
+        gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling;
+        gui.LightInfluence = 1;
+        gui.Size = size;
+        gui.StudsOffset = studsOffset or Vector3.new(0, 5, 0);
+        gui.Enabled = true;
+        gui.AlwaysOnTop = true;
+        local text = Instance.new("TextLabel");
+        text.Name = "Text";
+        text.Parent = gui;
+        text.BackgroundTransparency = 1;
+        text.BorderSizePixel = 0;
+        text.Size = UDim2.new(1, 0, 0.55, 0);
+        text.Position = UDim2.new(0, 0, 0.45, 0);
+        text.Font = Enum.Font.FredokaOne;
+        text.Text = "0";
+        text.TextColor3 = Color3.fromRGB(255, 255, 255);
+        text.TextScaled = true;
+        text.TextSize = 14;
+        text.TextStrokeTransparency = 0;
+        text.TextWrapped = true;
+        local textMulti = nil;
+        if includeMulti then
+                textMulti = text:Clone();
+                textMulti.Name = "TextMulti";
+                textMulti.TextTransparency = 0.5;
+                textMulti.TextStrokeTransparency = 0.5;
+                textMulti.Size = UDim2.new(1, 0, 0.45, 0);
+                textMulti.Position = UDim2.new(0, 0, 0, 0);
+                textMulti.Text = "0x";
+                textMulti.Parent = gui;
+        end;
+        return gui, text, textMulti;
 end;
+
 local rangeGui, rangeText, rangeMulti = newBillboard("Range", UDim2.new(3, 0, 3, 0), Vector3.new(0, 5, 0), true);
-local function detachContainer(c)
-	local conns = ballState.ballConns[c];
-	if conns then
-		if typeof(conns) == "RBXScriptConnection" then
-			pcall(function()
-				conns:Disconnect();
-			end);
-		elseif type(conns) == "table" then
-			for _, conn in conns do
-				pcall(function()
-					conn:Disconnect();
-				end);
-			end;
-		end;
-		ballState.ballConns[c] = nil;
-	end;
-end;
-local function addBall(b)
-	if ballState.ballsMap[b] or (not (b and b:IsA("BasePart") and b.Parent)) then
-		return;
-	end;
-	ballState.ballsMap[b] = true;
-	attachBallTargetSignals(b);
-end;
-local function removeBall(b)
-	if not ballState.ballsMap[b] then
-		return;
-	end;
-	ballState.ballsMap[b] = nil;
-	ballState.mainRealBall[b] = nil;
-	ballState.targetStateCache[b] = nil;
-	ballState.targetStateQueued[b] = nil;
-	ballState.targetStateDirty[b] = nil;
-	ballState.targetSignalDirty[b] = nil;
-	ballState.targetConfirmActive[b] = nil;
-	detachBallTargetSignals(b);
-end;
+
 local function cleanupBallVisual(ball)
-	local v = visualizerState.ballVis[ball];
-	if not v then
-		return;
-	end;
-	visualizerState.ballVis[ball] = nil;
-	if v.gui then
-		v.gui:Destroy();
-	end;
-	if v.ring then
-		visualizerState.ringSizeState[v.ring] = nil;
-		v.ring:Destroy();
-	end;
+        local v = ballState.ballVis[ball];
+        if not v then
+                return;
+        end;
+        ballState.ballVis[ball] = nil;
+        if v.gui then
+                pcall(function()
+                        v.gui:Destroy();
+                end);
+        end;
+        if v.ring then
+                visualizerState.ringSizeState[v.ring] = nil;
+                pcall(function()
+                        v.ring:Destroy();
+                end);
+        end;
 end;
-local function attachContainer(c)
-	if not (c and c.Parent) or ballState.ballConns[c] then
-		return;
-	end;
-	if c:IsA("BasePart") then
-		addBall(c);
-	end;
-	for _, d in c:QueryDescendants("BasePart") do
-		addBall(d);
-	end;
-	local added = c.DescendantAdded:Connect(function(d)
-		if d:IsA("BasePart") then
-			addBall(d);
-		end;
-	end);
-	local removing = c.DescendantRemoving:Connect(function(d)
-		if d:IsA("BasePart") then
-			removeBall(d);
-		end;
-	end);
-	local ancestry = c.AncestryChanged:Connect(function(inst, parent)
-		if inst == c and parent == nil then
-			if c:IsA("BasePart") then
-				removeBall(c);
-			end;
-			detachContainer(c);
-		end;
-	end);
-	ballState.ballConns[c] = {
-		added,
-		removing,
-		ancestry
-	};
-end;
-local function trackNamedContainer(parent, name)
-	if not (typeof(parent) == "Instance" and type(name) == "string") then
-		return;
-	end;
-	for _, inst in parent:QueryDescendants("Instance") do
-		if inst.Name == name then
-			attachContainer(inst);
-		end;
-	end;
-	local direct = parent:FindFirstChild(name);
-	if direct then
-		attachContainer(direct);
-	end;
-	if ballState.containerConns[parent] then
-		return;
-	end;
-	local addedConn = parent.DescendantAdded:Connect(function(ch)
-		if ch.Name == name then
-			attachContainer(ch);
-		end;
-	end);
-	local ancestryConn = parent.AncestryChanged:Connect(function(inst, parentObj)
-		if inst == parent and parentObj == nil then
-			local conns = ballState.containerConns[inst];
-			if conns then
-				if typeof(conns) == "RBXScriptConnection" then
-					pcall(function()
-						conns:Disconnect();
-					end);
-				elseif type(conns) == "table" then
-					for _, cn in conns do
-						pcall(function()
-							cn:Disconnect();
-						end);
-					end;
-				end;
-				ballState.containerConns[inst] = nil;
-			end;
-		end;
-	end);
-	ballState.containerConns[parent] = {
-		addedConn,
-		ancestryConn
-	};
-end;
-local function setupBallTracking()
-	local p = visualizerConfig and visualizerConfig.path;
-	local paths;
-	if p == nil then
-		paths = {
-			{
-				parent = workspace,
-				name = "Balls"
-			}
-		};
-	elseif typeof(p) == "table" then
-		if p[1] == nil and (p.parent or p.container or p.name) then
-			paths = {
-				p
-			};
-		else
-			paths = p;
-		end;
-	else
-		paths = {
-			p
-		};
-	end;
-	for _, src in paths do
-		local t = typeof(src);
-		if t == "Instance" then
-			attachContainer(src);
-		elseif t == "table" then
-			local par = src.parent;
-			local name = src.name;
-			local container = src.container;
-			if typeof(container) == "Instance" then
-				attachContainer(container);
-			elseif typeof(par) == "Instance" and type(name) == "string" then
-				trackNamedContainer(par, name);
-			end;
-		end;
-	end;
-end;
-local function isVisualizerPart(p)
-	if not p or (not p:IsA("BasePart")) then
-		return false;
-	end;
-	local tr = p.Transparency or 0;
-	local ltm = 0;
-	pcall(function()
-		ltm = p.LocalTransparencyModifier or 0;
-	end);
-	return tr < 0.95 and ltm < 0.95;
-end;
-local function getTrackedBallVelocity(part)
-	if not (part and part:IsA("BasePart")) then
-		return Vector3.zero;
-	end;
-	return part.AssemblyLinearVelocity or part.Velocity or Vector3.zero;
-end;
-local function isSameBallCluster(a, b)
-	if a == b then
-		return true;
-	end;
-	if not (a and b and a.Parent and b.Parent and a:IsA("BasePart") and b:IsA("BasePart")) then
-		return false;
-	end;
-	local maxSize = math.max(a.Size.Magnitude, b.Size.Magnitude);
-	local posThreshold = math.max(1.75, math.min(maxSize * 0.25, 3));
-	if (a.Position - b.Position).Magnitude > posThreshold then
-		return false;
-	end;
-	local velA = getTrackedBallVelocity(a);
-	local velB = getTrackedBallVelocity(b);
-	local maxSpeed = math.max(velA.Magnitude, velB.Magnitude);
-	if maxSpeed < 4 then
-		return true;
-	end;
-	local velThreshold = math.max(6, maxSpeed * 0.22);
-	return (velA - velB).Magnitude <= velThreshold;
-end;
-local function splitBallClusters(list)
-	local groups = {};
-	for i = 1, #list do
-		local part = list[i];
-		local placed = false;
-		for g = 1, #groups do
-			local group = groups[g];
-			if isSameBallCluster(part, group.anchor) then
-				group.parts[(#group.parts) + 1] = part;
-				if ballState.mainRealBall[part] then
-					group.anchor = part;
-				end;
-				placed = true;
-				break;
-			end;
-		end;
-		if not placed then
-			groups[(#groups) + 1] = {
-				anchor = part,
-				parts = {
-					part
-				}
-			};
-		end;
-	end;
-	return groups;
-end;
-local function appendPrimaryBall(list)
-	local count = #list;
-	if count == 0 then
-		return;
-	end;
-	if count == 1 then
-		ballState.ballList[(#ballState.ballList) + 1] = list[1];
-		return;
-	end;
-	local invis = {};
-	local vis = {};
-	local anyMain;
-	for i = 1, count do
-		local part = list[i];
-		if isVisualizerPart(part) then
-			vis[(#vis) + 1] = part;
-		else
-			invis[(#invis) + 1] = part;
-		end;
-		if ballState.mainRealBall[part] then
-			anyMain = part;
-		end;
-	end;
-	local winner;
-	local bestScore = -math.huge;
-	for i = 1, count do
-		local part = list[i];
-		local score = 0;
-		if ballState.mainRealBall[part] then
-			score = score + 12;
-		end;
-		local vel = getTrackedBallVelocity(part);
-		local speed = vel.Magnitude;
-		score = score + math.min(speed, 250) * 0.025;
-		if not isVisualizerPart(part) then
-			score = score + 2;
-		end;
-		local hasTargetAttr = false;
-		pcall(function()
-			for name, value in part:GetAttributes() do
-				if type(name) == "string" and name:lower() == "target" and value ~= nil and value ~= false then
-					hasTargetAttr = true;
-					break;
-				end;
-			end;
-		end);
-		if hasTargetAttr then
-			score = score + 6;
-		end;
-		if part:FindFirstChildWhichIsA("Highlight") then
-			score = score + 3;
-		end;
-		if score > bestScore then
-			bestScore = score;
-			winner = part;
-		end;
-	end;
-	winner = winner or anyMain or invis[1] or vis[1] or list[1];
-	if winner then
-		ballState.mainRealBall[winner] = true;
-		for i = 1, count do
-			local part = list[i];
-			if part ~= winner then
-				ballState.mainRealBall[part] = nil;
-				ballState.ballsMap[part] = nil;
-				cleanupBallVisual(part);
-			end;
-		end;
-		ballState.ballList[(#ballState.ballList) + 1] = winner;
-	end;
-end;
-local function getBalls()
-	table.clear(ballState.ballList);
-	local byName = {};
-	for b in ballState.ballsMap do
-		if b and b.Parent then
-			local name = b.Name;
-			local list = byName[name];
-			if not list then
-				list = {};
-				byName[name] = list;
-			end;
-			list[(#list) + 1] = b;
-		else
-			ballState.ballsMap[b] = nil;
-			ballState.mainRealBall[b] = nil;
-			cleanupBallVisual(b);
-		end;
-	end;
-	for _, list in byName do
-		if #list == 1 then
-			appendPrimaryBall(list);
-		else
-			local groups = splitBallClusters(list);
-			for i = 1, #groups do
-				appendPrimaryBall(groups[i].parts);
-			end;
-		end;
-	end;
-	return ballState.ballList;
-end;
-setupBallTracking();
+
 local function getBallVisual(ball)
-	if not ball then
-		return nil;
-	end;
-	local v = visualizerState.ballVis[ball];
-	if v and (not v.ring or (not v.ring.Parent) or (not v.gui) or (not v.gui.Parent)) then
-		v = nil;
-	end;
-	if not v then
-		local gui = select(1, newBillboard("Distance", UDim2.new(2, 0, 2, 0), Vector3.new(0, 5, 0), false));
-		local txt = gui:FindFirstChild("Text");
-		gui.Adornee = ball;
-		local ring = ringPlayer:Clone();
-		ring.Name = "VisualizerFollowBall";
-		ring.Transparency = visualizerState.ringBaseTransparency;
-		ring.Parent = workspace;
-		v = {
-			ring = ring,
-			gui = gui,
-			text = txt
-		};
-		visualizerState.ballVis[ball] = v;
-	end;
-	return v;
+        local v = ballState.ballVis[ball];
+        if v and (not v.ring or not v.gui) then
+                cleanupBallVisual(ball);
+                v = nil;
+        end;
+        if not v then
+                local gui, text = newBillboard("Distance", UDim2.new(2, 0, 2, 0), Vector3.new(0, 5, 0), false);
+                gui.Adornee = ball;
+                local ring = ringPlayer:Clone();
+                ring.Name = "VisualizerFollowBall";
+                ring.Transparency = visualizerState.ringBaseTransparency;
+                ring.Parent = workspace;
+                v = { ring = ring, gui = gui, text = text };
+                ballState.ballVis[ball] = v;
+        end;
+        return v;
 end;
+
 local function cleanupAllBallVisuals()
-	for b in visualizerState.ballVis do
-		cleanupBallVisual(b);
-	end;
+        local balls = {};
+        for ball in pairs(ballState.ballVis) do
+                table.insert(balls, ball);
+        end;
+        for _, ball in ipairs(balls) do
+                cleanupBallVisual(ball);
+        end;
 end;
+
 local function applyVisualizerVisible(show)
-	rangeGui.Enabled = show;
-	ringPlayer.Transparency = show and visualizerState.ringBaseTransparency or 1;
-	ringPlayerNoUnit.Transparency = show and visualizerState.ringPinkTransparency or 1;
-	for _, v in visualizerState.ballVis do
-		if v.gui then
-			v.gui.Enabled = show;
-		end;
-		if v.ring then
-			v.ring.Transparency = show and visualizerState.ringBaseTransparency or 1;
-		end;
-	end;
-end;
-local function trackConnection(conn)
-	ballState.trackedConnections[(#ballState.trackedConnections) + 1] = conn;
-	return conn;
-end;
-local function cleanup()
-	for _, c in ballState.trackedConnections do
-		pcall(function()
-			c:Disconnect();
-		end);
-	end;
-	ballState.trackedConnections = {};
-	for _, conns in ballState.ballConns do
-		for _, conn in conns do
-			pcall(function()
-				conn:Disconnect();
-			end);
-		end;
-	end;
-	ballState.ballConns = {};
-	for _, conn in ballState.containerConns do
-		if typeof(conn) == "RBXScriptConnection" then
-			pcall(function()
-				conn:Disconnect();
-			end);
-		elseif type(conn) == "table" then
-			for _, cn in conn do
-				pcall(function()
-					cn:Disconnect();
-				end);
-			end;
-		end;
-	end;
-	ballState.containerConns = {};
-	for ball, list in ballState.targetSignalConns do
-		disconnectTargetSignalList(list);
-		ballState.targetSignalConns[ball] = nil;
-	end;
-	disconnectTargetSignalList(ballState.targetCharConns);
-	ballState.targetCharConns = {};
-	ballState.targetSignalCharacter = nil;
-	ballState.targetSignalDirty = {};
-	ballState.ballsMap = {};
-	ballState.ballList = {};
-	ballState.mainRealBall = {};
-	visualizerState.visualizerAttached = false;
-	visualizerState.ringLimited = false;
-	visualizerState.ringSizeState = {};
-	pcall(function()
-		rangeGui.Adornee = nil;
-		rangeGui:Destroy();
-	end);
-	pcall(function()
-		cleanupAllBallVisuals();
-		visualizerState.ballVis = {};
-		ringPlayer:Destroy();
-		ringPlayerNoUnit:Destroy();
-	end);
-	pcall(function()
-		iconHide(topbarState.topbarIconInstance);
-		topbarState.topbarIconInstance = nil;
-		topbarState.apOption = nil;
-		topbarState.spamOption = nil;
-		topbarState.spamAutoOption = nil;
-		topbarState.preclickOption = nil;
-		topbarState.visualizerOption = nil;
-		topbarState.modeOption = nil;
-		topbarState.modeDropdown = nil;
-		topbarState.touchOpt = nil;
-	end);
-	pcall(function()
-		iconHide(topbarState.debugIconInstance);
-		topbarState.debugIconInstance = nil;
-		topbarState.debugStateOption = nil;
-		topbarState.debugTargetOption = nil;
-		topbarState.debugBallsOption = nil;
-		topbarState.debugCooldownOption = nil;
-	end);
-	topbarState.touchLock = false;
-	if parryState.spamKeyDown then
-		setSpamKeyState(false);
-		parryState.spamKeyDown = false;
-	end;
-	RevertLastInputPatch();
-	purgeOldAutoParryArtifacts();
-	table.clear(connections);
-	table.clear(parryState.pendingBalls);
-	table.clear(parryState.pendingSet);
-	(getgenv()).AutoParryCleanup = nil;
-end;
-(getgenv()).AutoParryCleanup = cleanup;
-local function attachVisualizer(hasBall)
-	if hasBall then
-		if not visualizerState.visualizerAttached then
-			local guiParent = guiCHECKINGAHHHHH();
-			rangeGui.Parent = guiParent;
-			for _, v in visualizerState.ballVis do
-				if v.gui then
-					v.gui.Parent = guiParent;
-				end;
-				if v.ring then
-					v.ring.Parent = workspace;
-				end;
-			end;
-			ringPlayer.Parent = workspace;
-			ringPlayerNoUnit.Parent = workspace;
-			visualizerState.visualizerAttached = true;
-		end;
-	elseif visualizerState.visualizerAttached then
-		rangeGui.Parent = nil;
-		rangeGui.Adornee = nil;
-		for _, v in visualizerState.ballVis do
-			if v.gui then
-				v.gui.Parent = nil;
-				v.gui.Adornee = nil;
-			end;
-			if v.ring then
-				v.ring.Parent = nil;
-			end;
-		end;
-		ringPlayer.Parent = nil;
-		ringPlayerNoUnit.Parent = nil;
-		visualizerState.visualizerAttached = false;
-	end;
-end;
-local function resolveRemote()
-	local cfg = visualizerConfig;
-	local r = cfg and cfg.remote;
-	if not r then
-		return nil, nil;
-	end;
-	local fallbackArgs = cfg and cfg.remoteArgs;
-	local function resolveOne(x)
-		if typeof(x) == "Instance" then
-			if x.Parent then
-				return x, fallbackArgs;
-			end;
-		elseif type(x) == "table" then
-			local inst = x.inst or x[1];
-			local args = x.args or x[2] or fallbackArgs;
-			if typeof(inst) == "Instance" and inst.Parent then
-				return inst, args;
-			end;
-			local par = x.parent;
-			local name = x.name;
-			if not inst and typeof(par) == "Instance" and type(name) == "string" and par.Parent then
-				local f = par:FindFirstChild(name, true);
-				if f and f.Parent then
-					return f, args;
-				end;
-			end;
-		end;
-		return nil, nil;
-	end;
-	if typeof(r) == "Instance" or type(r) == "table" and (r.inst or r.parent or r[1]) then
-		return resolveOne(r);
-	elseif type(r) == "table" then
-		for _, v in r do
-			local inst, args = resolveOne(v);
-			if inst then
-				return inst, args;
-			end;
-		end;
-	end;
-	return nil, nil;
-end;
-local function fireRemote(rem, args)
-	if not (rem and typeof(rem) == "Instance" and rem.Parent) then
-		return false;
-	end;
-	local a = args;
-	if typeof(a) == "function" then
-		local okArgs, dynamicArgs = pcall(a, rem);
-		if not okArgs or dynamicArgs == nil then
-			return false;
-		end;
-		a = dynamicArgs;
-	end;
-	if a == nil then
-		a = {};
-	end;
-	if typeof(a) ~= "table" then
-		a = {
-			a
-		};
-	end;
-	local count = type(a.n) == "number" and a.n or #a;
-	local t = rem.ClassName;
-	local ok = false;
-	if t == "RemoteEvent" then
-		local s = pcall(function()
-			rem:FireServer(unpack(a, 1, count));
-		end);
-		if s then
-			ok = true;
-		end;
-	elseif t == "RemoteFunction" then
-		local s = pcall(function()
-			rem:InvokeServer(unpack(a, 1, count));
-		end);
-		if s then
-			ok = true;
-		end;
-	elseif t == "BindableEvent" then
-		local s = pcall(function()
-			rem:Fire(unpack(a, 1, count));
-		end);
-		if s then
-			ok = true;
-		end;
-	elseif t == "BindableFunction" then
-		local s = pcall(function()
-			rem:Invoke(unpack(a, 1, count));
-		end);
-		if s then
-			ok = true;
-		end;
-	end;
-	return ok;
-end;
-local function resolveBtn()
-	local cfg = visualizerConfig;
-	local b = cfg and cfg.btn;
-	if not b then
-		return nil;
-	end;
-	local function resolveOne(x)
-		if typeof(x) == "Instance" then
-			if x:IsA("GuiButton") and x.Parent then
-				return x;
-			end;
-		elseif type(x) == "table" then
-			local par = x.parent;
-			local name = x.name;
-			if typeof(par) == "Instance" and type(name) == "string" and par.Parent then
-				local f = par:FindFirstChild(name, true);
-				if f and f:IsA("GuiButton") and f.Parent then
-					return f;
-				end;
-			end;
-		end;
-		return nil;
-	end;
-	if typeof(b) == "Instance" or type(b) == "table" and (b.parent or b.name) then
-		return resolveOne(b);
-	elseif type(b) == "table" then
-		for _, v in b do
-			local r = resolveOne(v);
-			if r then
-				return r;
-			end;
-		end;
-	end;
-	return nil;
-end;
-local function pressBtn(btn)
-	if typeof(firesignal) ~= "function" then
-		return false;
-	end;
-	if not (btn and btn:IsA("GuiButton") and btn.Parent) then
-		return false;
-	end;
-	local function getSig(name)
-		local ok, sig = pcall(function()
-			return btn[name];
-		end);
-		if not ok or typeof(sig) ~= "RBXScriptSignal" then
-			return nil;
-		end;
-		return sig;
-	end;
-	local function fireSig(sig)
-		if typeof(sig) ~= "RBXScriptSignal" then
-			return false;
-		end;
-		local hit = false;
-		local con = sig:Connect(function()
-			hit = true;
-		end);
-		local ok = pcall(function()
-			firesignal(sig);
-		end);
-		task.wait();
-		if con then
-			con:Disconnect();
-		end;
-		return ok and hit;
-	end;
-	local sig = getSig("Activated");
-	if sig and fireSig(sig) then
-		return true;
-	end;
-	sig = getSig("MouseButton1Click");
-	if sig and fireSig(sig) then
-		return true;
-	end;
-	return false;
+        rangeGui.Enabled = show;
+        ringPlayer.Transparency = show and visualizerState.ringBaseTransparency or 1;
+        ringPlayerNoUnit.Transparency = show and visualizerState.ringPinkTransparency or 1;
+        for _, v in pairs(ballState.ballVis) do
+                if v.gui then
+                        v.gui.Enabled = show;
+                end;
+                if v.ring then
+                        v.ring.Transparency = show and visualizerState.ringBaseTransparency or 1;
+                end;
+        end;
 end;
 
--- === UPGRADED: DoParry window 30ms, max 3 shots ===
-local function DoParry(isSpam)
-	if not parryState.apEnabled and (not isSpam) then
-		return false;
-	end;
-	if not isSpam then
-		local now = tick();
-		local windowAt = parryState.directParryWindowAt or 0;
-		local windowCount = parryState.directParryWindowCount or 0;
-		if now - windowAt > 0.03 then
-			windowAt = now;
-			windowCount = 0;
-		elseif windowCount >= 3 then
-			return false;
-		end;
-		parryState.directParryWindowAt = windowAt;
-		parryState.directParryWindowCount = windowCount + 1;
-	end;
-	local function rollbackWindow()
-		if isSpam then
-			return;
-		end;
-		local count = parryState.directParryWindowCount or 0;
-		if count > 0 then
-			parryState.directParryWindowCount = count - 1;
-		end;
-	end;
-	local rem, rargs = resolveRemote();
-	if rem and fireRemote(rem, rargs) then
-		return true;
-	end;
-	local btn = resolveBtn();
-	if btn and pressBtn(btn) then
-		return true;
-	end;
-	local ok = sendFKey();
-	if ok then
-		return true;
-	end;
-	rollbackWindow();
-	return false;
-end;
-local function queueParry(isSpam, hasTarget)
-	if not parryState.apEnabled and (not isSpam) then
-		return;
-	end;
-	if not isSpam and (not hasTarget) then
-		return;
-	end;
-	local now = tick();
-	if not isSpam and now - parryState.lastQueueTime < 0.003 then
-		return;
-	end;
-	parryState.lastQueueTime = now;
-	local ok, err = pcall(DoParry, isSpam);
-	if not ok then
-		apWarn(err);
-	end;
-end;
-local function getHighlightColor(inst)
-	if not inst then
-		return nil, nil;
-	end;
-	local best;
-	local bestColor;
-	local bestTrans = math.huge;
-	for _, child in inst:GetChildren() do
-		if child:IsA("Highlight") then
-			local ft = child.FillTransparency or 1;
-			if child.Enabled ~= false and ft < bestTrans then
-				best = child;
-				bestColor = child.FillColor;
-				bestTrans = ft;
-			end;
-		end;
-	end;
-	if not best then
-		best = inst:FindFirstChildOfClass("Highlight") or inst:FindFirstChild("Highlight");
-		if best and best.Enabled ~= false then
-			bestColor = best.FillColor;
-		else
-			best = nil;
-			bestColor = nil;
-		end;
-	end;
-	return best, bestColor;
-end;
-
--- === UPGRADED: isBallTargetingYou + trajectory fallback ===
-local function isBallTargetingYou(ball, char)
-	local charHighlight, charColor = getHighlightColor(char);
-	local ballHighlight, hlBallColor = getHighlightColor(ball);
-	local ballColorPrimary;
-	if ball and ball:IsA("BasePart") then
-		ballColorPrimary = ball.Color;
-	end;
-	local targetedColor = false;
-	local usedBallColor;
-	if ballColorPrimary and charHighlight and charColor then
-		if colorsClose(ballColorPrimary, charColor, 0.05) then
-			targetedColor = true;
-			usedBallColor = ballColorPrimary;
-		end;
-	end;
-	if not targetedColor and ballHighlight and hlBallColor and charHighlight and charColor and ballHighlight.Enabled ~= false and charHighlight.Enabled ~= false and (ballHighlight.FillTransparency or 0) < 0.9 and (charHighlight.FillTransparency or 0) < 0.9 and colorsClose(hlBallColor, charColor, 0.05) then
-		targetedColor = true;
-		usedBallColor = hlBallColor;
-	end;
-	local targetedTrajectory = false;
-	if not targetedColor and ball and char and ball:IsA("BasePart") then
-		local hrp = char:FindFirstChild("HumanoidRootPart");
-		if hrp then
-			local vel = ball.AssemblyLinearVelocity or ball.Velocity or Vector3.zero;
-			local toPlayer = hrp.Position - ball.Position;
-			local dist = toPlayer.Magnitude;
-			if dist > 0.5 and vel.Magnitude > 5 then
-				local cos = vel.Unit:Dot(toPlayer.Unit);
-				local vy = math.abs(vel.Y) / math.max(vel.Magnitude, 1);
-				if cos > 0.9 and vy < 0.5 then
-					targetedTrajectory = true;
-				end;
-			end;
-		end;
-	end;
-	local targeted = targetedColor or targetedTrajectory;
-	return targeted, ballHighlight, charHighlight, usedBallColor, charColor;
-end;
-local function getBallTargetAttr(ball)
-	if not ball then
-		return nil;
-	end;
-	local attrs = ball:GetAttributes();
-	for k, v in attrs do
-		if typeof(k) == "string" and k:lower() == "target" then
-			return v;
-		end;
-	end;
-	return nil;
-end;
-local function normalizeTargetString(v)
-	if typeof(v) ~= "string" then
-		return "", "";
-	end;
-	local raw = v:lower():gsub("^%s+", ""):gsub("%s+$", "");
-	raw = raw:gsub("^target%s*[:=%-]?%s*", "");
-	raw = raw:gsub("^player%s*[:=%-]?%s*", "");
-	raw = raw:gsub("^@", "");
-	local compact = raw:gsub("[^%w]", "");
-	return raw, compact;
-end;
-local function isBallTargetingYouAttr(ball, char)
-	local v = getBallTargetAttr(ball);
-	if not v then
-		return false;
-	end;
-	if typeof(v) == "Instance" then
-		if char and v == char then
-			return true;
-		end;
-		if v:IsA("Player") and localPlayer and v == localPlayer then
-			return true;
-		end;
-	elseif typeof(v) == "string" then
-		local plr = __lt.cm("Players", "GetPlayerFromCharacter", char) or localPlayer;
-		if not plr then
-			return false;
-		end;
-		local raw, compact = normalizeTargetString(v);
-		local n1 = plr.Name and plr.Name:lower() or "";
-		local n2 = plr.DisplayName and plr.DisplayName:lower() or "";
-		local n3 = char and char.Name and char.Name:lower() or "";
-		local c1 = n1 ~= "" and n1:gsub("[^%w]", "") or "";
-		local c2 = n2 ~= "" and n2:gsub("[^%w]", "") or "";
-		local c3 = n3 ~= "" and n3:gsub("[^%w]", "") or "";
-		local uid = plr.UserId and tostring(plr.UserId) or "";
-		if raw == n1 or raw == n2 or raw == n3 or raw == uid then
-			return true;
-		end;
-		if compact ~= "" and (compact == c1 or compact == c2 or compact == c3 or compact == uid) then
-			return true;
-		end;
-	end;
-	return false;
-end;
-local function getCachedBallTargetState(ball, char)
-	local cached = ballState.targetStateCache[ball];
-	if cached and cached.char == char then
-		return cached;
-	end;
-	return nil;
-end;
-local queueBallTargetStateCheck;
-local function refreshBallTargetState(ball, char, frameId)
-	if not (ball and ball.Parent and char and char.Parent) then
-		ballState.targetStateCache[ball] = nil;
-		return nil;
-	end;
-	local okTarget, targeted, ballHighlight, charHighlight, ballColor, charColor = pcall(isBallTargetingYou, ball, char);
-	local okAttr, attrNow = pcall(isBallTargetingYouAttr, ball, char);
-	if not (ball and ball.Parent and char and char.Parent) then
-		ballState.targetStateCache[ball] = nil;
-		return nil;
-	end;
-	local state = {
-		char = char,
-		targeted = okTarget and targeted == true or false,
-		attrNow = okAttr and attrNow == true or false,
-		ballHighlight = okTarget and ballHighlight or nil,
-		charHighlight = okTarget and charHighlight or nil,
-		ballColor = okTarget and ballColor or nil,
-		charColor = okTarget and charColor or nil,
-		frameId = frameId,
-		charRevision = ballState.targetCharacterRevision or 0,
-		t = tick()
-	};
-	ballState.targetSignalDirty[ball] = nil;
-	ballState.targetStateCache[ball] = state;
-	return state;
-end;
-local function getBallTargetState(ball, char, frameId, forceSync)
-	local cached = getCachedBallTargetState(ball, char);
-	local signalDirty = ballState.targetSignalDirty[ball] == true;
-	local charRevision = ballState.targetCharacterRevision or 0;
-	local charStateDirty = cached and cached.charRevision ~= charRevision or false;
-	if forceSync or signalDirty or charStateDirty or (not cached) then
-		return refreshBallTargetState(ball, char, frameId);
-	end;
-	queueBallTargetStateCheck(ball, char, frameId);
-	return cached;
-end;
-queueBallTargetStateCheck = function(ball, char, frameId)
-	if not (ball and ball.Parent and char and char.Parent) then
-		ballState.targetStateCache[ball] = nil;
-		ballState.targetStateDirty[ball] = nil;
-		ballState.targetStateQueued[ball] = nil;
-		ballState.targetSignalDirty[ball] = nil;
-		return;
-	end;
-	ballState.targetStateDirty[ball] = {
-		char = char,
-		frameId = frameId
-	};
-	if ballState.targetStateQueued[ball] then
-		return;
-	end;
-	ballState.targetStateQueued[ball] = true;
-	task.defer(function()
-		while true do
-			if not (ball and ball.Parent) then
-				ballState.targetStateQueued[ball] = nil;
-				ballState.targetStateDirty[ball] = nil;
-				return;
-			end;
-			local request = ballState.targetStateDirty[ball];
-			if not request then
-				ballState.targetStateQueued[ball] = nil;
-				return;
-			end;
-			ballState.targetStateDirty[ball] = nil;
-			local reqChar = request.char;
-			refreshBallTargetState(ball, reqChar, request.frameId);
-		end;
-	end);
-end;
 updateRingColors = function()
-	if visualizerState.ringLimited then
-		ringPlayer.Color = Color3.new(0, 1, 0);
-	elseif parryState.spam then
-		ringPlayer.Color = Color3.new(1, 0.7, 0);
-	else
-		ringPlayer.Color = Color3.new(1, 0, 0);
-	end;
-end;
-trackConnection(UserInputService.InputBegan:Connect(function(input, gpe)
-	if input.KeyCode == Enum.KeyCode.X and (not gpe) then
-		toggleSpam();
-	end;
-end));
-updateRingColors();
-local function updateGuiTargets(hrp, hasBall)
-	if hasBall and hrp then
-		rangeGui.Adornee = hrp;
-	else
-		rangeGui.Adornee = nil;
-	end;
-end;
-parryState.clearActiveParryLock = function(ball)
-	if ball == nil or parryState.activeParryBall == ball then
-		parryState.activeParryBall = nil;
-		parryState.activeParryReleaseAt = 0;
-	end;
+        if visualizerState.ringLimited then
+                ringPlayer.Color = Color3.new(0, 1, 0);
+        elseif parryState.clashActive then
+                ringPlayer.Color = Color3.new(1, 0.45, 0);
+        elseif parryState.spam then
+                ringPlayer.Color = Color3.new(1, 0.85, 0);
+        else
+                ringPlayer.Color = Color3.new(1, 0, 0);
+        end;
 end;
 
--- === UPGRADED: adaptive hold ===
-local function setActiveParryLock(ball, now, hitTime)
-	parryState.activeParryBall = ball;
-	local nowT = now or tick();
-	local ht = hitTime or 0.2;
-	local holdFor;
-	if ht <= 0.1 then
-		holdFor = 0.14;
-	elseif ht <= 0.25 then
-		holdFor = ht + 0.10;
-	else
-		holdFor = ht + 0.16;
-	end;
-	holdFor = math.clamp(holdFor, 0.12, 0.8);
-	parryState.activeParryReleaseAt = nowT + holdFor;
+local function clearBallState(ball)
+        ballState.mainRealBall[ball] = nil;
+        ballState.lastSample[ball] = nil;
+        ballState.lastVel[ball] = nil;
+        ballState.smoothedSpeed[ball] = nil;
+        ballState.curveState[ball] = nil;
+        ballState.lastParryPerBall[ball] = nil;
+        ballState.targetActive[ball] = nil;
+        cleanupBallVisual(ball);
 end;
 
--- === UPGRADED: auto-release close parry block kalau bola menjauh ===
-local function cleanupCloseParryBlocks(hrp)
-	if not hrp then
-		return;
-	end;
-	for ball in ballState.closeParryBlocked do
-		if not (ball and ball.Parent) then
-			ballState.closeParryBlocked[ball] = nil;
-		else
-			local ok, dist = pcall(function()
-				return (ball.Position - hrp.Position).Magnitude;
-			end);
-			if ok and dist and dist > 60 then
-				ballState.closeParryBlocked[ball] = nil;
-			end;
-		end;
-	end;
+local function addBall(ball)
+        if ball and ball:IsA("BasePart") and ball.Parent then
+                ballState.ballsMap[ball] = true;
+        end;
 end;
 
-local function clearPendingBall(ball)
-	if ball == nil then
-		return;
-	end;
-	parryState.pendingSet[ball] = nil;
-	for i = #parryState.pendingBalls, 1, -1 do
-		if parryState.pendingBalls[i].ball == ball then
-			table.remove(parryState.pendingBalls, i);
-		end;
-	end;
-end;
-local function clearPendingBalls()
-	table.clear(parryState.pendingBalls);
-	table.clear(parryState.pendingSet);
-end;
-local function queuePendingBall(ball, hitTime, rawDist, zoneRadius, immediate)
-	if not (ball and ball.Parent) then
-		return;
-	end;
-	local now = tick();
-	local item = parryState.pendingSet[ball];
-	if item then
-		item.hitTime = math.min(item.hitTime or math.huge, hitTime or math.huge);
-		item.rawDist = math.min(item.rawDist or math.huge, rawDist or math.huge);
-		item.zoneRadius = math.max(item.zoneRadius or 0, zoneRadius or 0);
-		item.immediate = item.immediate or immediate == true;
-		item.t = now;
-		return;
-	end;
-	item = {
-		ball = ball,
-		hitTime = hitTime or math.huge,
-		rawDist = rawDist or math.huge,
-		zoneRadius = zoneRadius or 0,
-		immediate = immediate == true,
-		t = now
-	};
-	parryState.pendingSet[ball] = item;
-	parryState.pendingBalls[(#parryState.pendingBalls) + 1] = item;
-end;
-local function getBallSeparation(a, b)
-	if not (a and b and a.Parent and b.Parent) then
-		return math.huge;
-	end;
-	local ok, dist = pcall(function()
-		return (a.Position - b.Position).Magnitude;
-	end);
-	if ok and type(dist) == "number" then
-		return dist;
-	end;
-	return math.huge;
+local function removeBall(ball)
+        if ballState.ballsMap[ball] then
+                ballState.ballsMap[ball] = nil;
+                clearBallState(ball);
+        end;
 end;
 
--- === UPGRADED: composite scoring di flushPendingParries ===
-local function flushPendingParries(char, hrp, forceImmediate)
-	if not parryState.apEnabled then
-		return false;
-	end;
-	if not (char and hrp) then
-		return false;
-	end;
-	local list = parryState.pendingBalls;
-	local shots = 0;
-	local maxShots = 3;
-	while shots < maxShots do
-		local now = tick();
-		local bestIndex;
-		local bestItem;
-		local bestScore = math.huge;
-		local bestDist = math.huge;
-		for i = #list, 1, -1 do
-			local item = list[i];
-			local ball = item and item.ball;
-			if not (ball and ball.Parent) then
-				if ball ~= nil then
-					parryState.pendingSet[ball] = nil;
-				end;
-				table.remove(list, i);
-			else
-				if ball == parryState.activeParryBall or ballState.closeParryBlocked[ball] then
-					parryState.pendingSet[ball] = nil;
-					table.remove(list, i);
-				else
-					local targetState = getBallTargetState(ball, char, parryState.curFrame, true);
-					local targetKnown = targetState ~= nil;
-					local targeted = targetKnown and (targetState.targeted or targetState.attrNow) or false;
-					local okD, rawDist = pcall(function()
-						return (ball.Position - hrp.Position).Magnitude;
-					end);
-					if not okD or type(rawDist) ~= "number" then
-						parryState.pendingSet[ball] = nil;
-						table.remove(list, i);
-					else
-						local queuedZone = math.max(item.zoneRadius or 0, 12);
-						local insideQueuedZone = rawDist <= queuedZone * 1.02;
-						local forcedQueued = forceImmediate and insideQueuedZone;
-						if (not targeted) and (not forcedQueued) then
-							if targetKnown and now - (item.t or 0) > 0.2 then
-								parryState.pendingSet[ball] = nil;
-								table.remove(list, i);
-							end;
-						else
-							local speed = math.max(ballState.smoothedSpeed[ball] or 0, getTrackedBallVelocity(ball).Magnitude);
-							local curve = ballState.curveState[ball];
-							local curveMult = 1.0;
-							if curve and curve > 0.1 then
-								curveMult = math.max(0.75, 1 - curve * 0.15);
-							end;
-							local effDist = rawDist * curveMult;
-							local hitTime = math.min(item.hitTime or math.huge, speed > 0 and (effDist / math.max(speed, 1)) or math.huge);
-							local proximityBonus = math.clamp(1 - (rawDist / 25), 0, 1) * 0.05;
-							local immediateBonus = item.immediate and -0.5 or 0;
-							local dangerScore = hitTime - proximityBonus + immediateBonus;
-							local danger = forcedQueued or insideQueuedZone or item.immediate or hitTime <= 0.35 or rawDist <= math.max(12, 18 + speed * 0.04);
-							if danger and (dangerScore < bestScore or (math.abs(dangerScore - bestScore) <= 0.015 and rawDist < bestDist)) then
-								if forcedQueued then
-									dangerScore = -2;
-								elseif insideQueuedZone or item.immediate then
-									dangerScore = -1;
-								end;
-								bestIndex = i;
-								bestItem = item;
-								bestScore = dangerScore;
-								bestDist = rawDist;
-							end;
-						end;
-					end;
-				end;
-			end;
-		end;
-		if not bestIndex or not bestItem then
-			break;
-		end;
-		local ball = bestItem.ball;
-		table.remove(list, bestIndex);
-		if ball ~= nil then
-			parryState.pendingSet[ball] = nil;
-		end;
-		local nowFire = tick();
-		local lastBallFire = ballState.lastParryPerBall[ball] or (-math.huge);
-		if forceImmediate or nowFire - lastBallFire > 0.035 then
-			if parryState.activeParryBall and parryState.activeParryBall ~= ball then
-				ballState.closeParryBlocked[parryState.activeParryBall] = nil;
-				parryState.clearActiveParryLock(parryState.activeParryBall);
-			end;
-			parryState.lastQueueTime = nowFire;
-			local pingNow = getPing();
-			local cdToUse = 0.7;
-			if pingNow > 150 then
-				cdToUse = 0.85;
-			elseif nowFire - (parryState.lastParryTime or 0) < 1.0 then
-				cdToUse = 0.55;
-			end;
-			parryState.nextPar = nowFire + cdToUse;
-			parryState.lastParryTime = nowFire;
-			ballState.lastParryPerBall[ball] = nowFire;
-			ballState.closeParryBlocked[ball] = true;
-			setActiveParryLock(ball, nowFire, bestItem.hitTime);
-			local okP, fired = pcall(DoParry, false);
-			if not okP then
-				apWarn(fired);
-			elseif fired then
-				shots += 1;
-			end;
-		end;
-	end;
-	return shots > 0;
+local function detachContainer(container)
+        disconnectList(ballState.containerConns[container]);
+        ballState.containerConns[container] = nil;
 end;
-local function safeFlush(char, hrp, forceImmediate)
-	local ok, result = pcall(flushPendingParries, char, hrp, forceImmediate);
-	if not ok then
-		apWarn(result);
-		return false;
-	end;
-	return result == true;
+
+local function attachContainer(container)
+        if not container or not container.Parent or ballState.containerConns[container] then
+                return;
+        end;
+        if container:IsA("BasePart") then
+                addBall(container);
+        end;
+        for _, descendant in ipairs(container:QueryDescendants("BasePart")) do
+                addBall(descendant);
+        end;
+        local added = container.DescendantAdded:Connect(function(descendant)
+                if descendant:IsA("BasePart") then
+                        addBall(descendant);
+                end;
+        end);
+        local removing = container.DescendantRemoving:Connect(function(descendant)
+                if descendant:IsA("BasePart") then
+                        removeBall(descendant);
+                end;
+        end);
+        local ancestry = container.AncestryChanged:Connect(function(inst, parent)
+                if inst == container and parent == nil then
+                        if container:IsA("BasePart") then
+                                removeBall(container);
+                        end;
+                        detachContainer(container);
+                end;
+        end);
+        ballState.containerConns[container] = { added, removing, ancestry };
 end;
-local function tryPromoteImmediateBall(balls, char, hrp, excludeBall, pingValue)
-	if not parryState.apEnabled then
-		return false;
-	end;
-	if not (balls and char and hrp) then
-		return false;
-	end;
-	local vs = visualizerState;
-	local bestBall;
-	local bestHit = math.huge;
-	local bestDist = math.huge;
-	for _, ball in balls do
-		if ball and ball.Parent and ball ~= excludeBall and ball ~= parryState.activeParryBall then
-			local targetState = getBallTargetState(ball, char, parryState.curFrame, true);
-			local currentTargetConfirmed = targetState and (targetState.targeted or targetState.attrNow) or false;
-			if currentTargetConfirmed then
-				local okD, rawDist = pcall(function()
-					return (ball.Position - hrp.Position).Magnitude;
-				end);
-				if okD and type(rawDist) == "number" then
-					local speed = math.max(ballState.smoothedSpeed[ball] or 0, getTrackedBallVelocity(ball).Magnitude);
-					local multiplier = 0.12;
-					if speed < 60 then
-						multiplier = 0.06;
-					elseif speed > 120 then
-						multiplier = 0.2;
-					elseif speed > 80 then
-						multiplier = 0.16;
-					end;
-					local effectiveSpeed = math.max(speed - 5, 0);
-					local speedBoost = 0.05;
-					if speed > 160 then
-						speedBoost = 0.12;
-					elseif speed > 120 then
-						speedBoost = 0.09;
-					elseif speed > 80 then
-						speedBoost = 0.07;
-					end;
-					local baseFactor = math.clamp(vs.predictBase / 50, 0.25, 2);
-					local predictRadiusNoPing = vs.predictMinRadius + vs.predictExtra * baseFactor + effectiveSpeed * (multiplier + speedBoost) * baseFactor;
-					local predictRadius = predictRadiusNoPing + (pingValue or 0) * vs.pingPredictScale;
-					local preEntryMargin = math.clamp(predictRadius * 0.12 + (pingValue or 0) * 0.018, 3, 14);
-					local parryPredictRadius = predictRadius + preEntryMargin;
-					if rawDist <= parryPredictRadius * 1.02 then
-						local hitTime = speed > 0 and (rawDist / math.max(speed, 1)) or math.huge;
-						if hitTime < bestHit or (math.abs(hitTime - bestHit) <= 0.02 and rawDist < bestDist) then
-							bestBall = ball;
-							bestHit = hitTime;
-							bestDist = rawDist;
-						end;
-					end;
-				end;
-			end;
-		end;
-	end;
-	if not bestBall then
-		return false;
-	end;
-	local nowFire = tick();
-	parryState.lastQueueTime = nowFire;
-	parryState.nextPar = nowFire + parryState.parCd;
-	parryState.lastParryTime = nowFire;
-	ballState.lastParryPerBall[bestBall] = nowFire;
-	ballState.closeParryBlocked[bestBall] = true;
-	setActiveParryLock(bestBall, nowFire, bestHit);
-	clearPendingBall(bestBall);
-	local okP, fired = pcall(DoParry, false);
-	if not okP then
-		apWarn(fired);
-	end;
-	return okP and fired == true;
+
+local function trackNamedContainer(parent, name)
+        if typeof(parent) ~= "Instance" or type(name) ~= "string" then
+                return;
+        end;
+        local direct = parent:FindFirstChild(name);
+        if direct then
+                attachContainer(direct);
+        end;
+        for _, inst in ipairs(parent:QueryDescendants("Instance")) do
+                if inst.Name == name then
+                        attachContainer(inst);
+                end;
+        end;
+        if ballState.namedConns[parent] then
+                return;
+        end;
+        local added = parent.DescendantAdded:Connect(function(child)
+                if child.Name == name then
+                        attachContainer(child);
+                end;
+        end);
+        local ancestry = parent.AncestryChanged:Connect(function(inst, parentObj)
+                if inst == parent and parentObj == nil then
+                        disconnectList(ballState.namedConns[inst]);
+                        ballState.namedConns[inst] = nil;
+                end;
+        end);
+        ballState.namedConns[parent] = { added, ancestry };
 end;
+
+local function setupBallTracking()
+        local path = cfg.path;
+        local paths = nil;
+        if path == nil then
+                paths = { { parent = workspace, name = "Balls" } };
+        elseif typeof(path) == "table" and path[1] == nil and (path.parent or path.container or path.name) then
+                paths = { path };
+        elseif typeof(path) == "table" then
+                paths = path;
+        else
+                paths = { path };
+        end;
+        for _, src in ipairs(paths) do
+                if typeof(src) == "Instance" then
+                        attachContainer(src);
+                elseif type(src) == "table" then
+                        if typeof(src.container) == "Instance" then
+                                attachContainer(src.container);
+                        elseif typeof(src.parent) == "Instance" and type(src.name) == "string" then
+                                trackNamedContainer(src.parent, src.name);
+                        end;
+                end;
+        end;
+end;
+
+local function getBallVelocity(part)
+        if not part or not part:IsA("BasePart") then
+                return Vector3.zero;
+        end;
+        return part.AssemblyLinearVelocity or part.Velocity or Vector3.zero;
+end;
+
+local function getBallTargetAttr(ball)
+        if not ball then
+                return nil;
+        end;
+        local ok, attrs = pcall(function()
+                return ball:GetAttributes();
+        end);
+        if not ok or type(attrs) ~= "table" then
+                return nil;
+        end;
+        for key, value in pairs(attrs) do
+                if type(key) == "string" and key:lower() == "target" then
+                        return value;
+                end;
+        end;
+        return nil;
+end;
+
+local function isSameBallCluster(a, b)
+        if a == b then
+                return true;
+        end;
+        if not a or not b or not a.Parent or not b.Parent then
+                return false;
+        end;
+        local maxSize = math.max(a.Size.Magnitude, b.Size.Magnitude);
+        local posThreshold = math.max(1.75, math.min(maxSize * 0.25, 3));
+        if (a.Position - b.Position).Magnitude > posThreshold then
+                return false;
+        end;
+        local velA = getBallVelocity(a);
+        local velB = getBallVelocity(b);
+        local maxSpeed = math.max(velA.Magnitude, velB.Magnitude);
+        if maxSpeed < 4 then
+                return true;
+        end;
+        return (velA - velB).Magnitude <= math.max(6, maxSpeed * 0.22);
+end;
+
+local function getBalls()
+        local byName = {};
+        local dead = {};
+        for ball in pairs(ballState.ballsMap) do
+                if ball and ball.Parent then
+                        local list = byName[ball.Name];
+                        if not list then
+                                list = {};
+                                byName[ball.Name] = list;
+                        end;
+                        table.insert(list, ball);
+                else
+                        table.insert(dead, ball);
+                end;
+        end;
+        for _, ball in ipairs(dead) do
+                ballState.ballsMap[ball] = nil;
+                clearBallState(ball);
+        end;
+        local result = {};
+        for _, list in pairs(byName) do
+                local groups = {};
+                for _, part in ipairs(list) do
+                        local placed = false;
+                        for _, group in ipairs(groups) do
+                                if isSameBallCluster(part, group.anchor) then
+                                        table.insert(group.parts, part);
+                                        if ballState.mainRealBall[part] then
+                                                group.anchor = part;
+                                        end;
+                                        placed = true;
+                                        break;
+                                end;
+                        end;
+                        if not placed then
+                                table.insert(groups, { anchor = part, parts = { part } });
+                        end;
+                end;
+                for _, group in ipairs(groups) do
+                        local winner = nil;
+                        local bestScore = -math.huge;
+                        for _, part in ipairs(group.parts) do
+                                local score = 0;
+                                if ballState.mainRealBall[part] then
+                                        score = score + 12;
+                                end;
+                                score = score + math.min(getBallVelocity(part).Magnitude, 250) * 0.025;
+                                local transparency = part.Transparency or 0;
+                                local localTransparency = 0;
+                                pcall(function()
+                                        localTransparency = part.LocalTransparencyModifier or 0;
+                                end);
+                                if transparency >= 0.95 or localTransparency >= 0.95 then
+                                        score = score + 2;
+                                end;
+                                local attr = getBallTargetAttr(part);
+                                if attr ~= nil and attr ~= false then
+                                        score = score + 6;
+                                end;
+                                if part:FindFirstChildWhichIsA("Highlight") then
+                                        score = score + 3;
+                                end;
+                                if score > bestScore then
+                                        bestScore = score;
+                                        winner = part;
+                                end;
+                        end;
+                        if winner then
+                                ballState.mainRealBall[winner] = true;
+                                for _, part in ipairs(group.parts) do
+                                        if part ~= winner then
+                                                ballState.mainRealBall[part] = nil;
+                                                cleanupBallVisual(part);
+                                        end;
+                                end;
+                                table.insert(result, winner);
+                        end;
+                end;
+        end;
+        return result;
+end;
+
+local function colorsClose(a, b, tol)
+        if not a or not b then
+                return false;
+        end;
+        tol = tol or 0.05;
+        return math.abs(a.R - b.R) <= tol and math.abs(a.G - b.G) <= tol and math.abs(a.B - b.B) <= tol;
+end;
+
+local function getHighlightColor(inst)
+        if not inst then
+                return nil, nil;
+        end;
+        local best = nil;
+        local bestColor = nil;
+        local bestTransparency = math.huge;
+        for _, child in ipairs(inst:GetChildren()) do
+                if child:IsA("Highlight") and child.Enabled ~= false then
+                        local transparency = child.FillTransparency or 1;
+                        if transparency < bestTransparency then
+                                best = child;
+                                bestColor = child.FillColor;
+                                bestTransparency = transparency;
+                        end;
+                end;
+        end;
+        return best, bestColor;
+end;
+
+local function normalizeTargetString(value)
+        local raw = value:lower():gsub("^%s+", ""):gsub("%s+$", "");
+        raw = raw:gsub("^target%s*[:=%-]?%s*", "");
+        raw = raw:gsub("^player%s*[:=%-]?%s*", "");
+        raw = raw:gsub("^@", "");
+        local compact = raw:gsub("[^%w]", "");
+        return raw, compact;
+end;
+
+local function isAttrTargeted(ball, char)
+        local value = getBallTargetAttr(ball);
+        if value == nil or value == false then
+                return false;
+        end;
+        if typeof(value) == "Instance" then
+                if char and value == char then
+                        return true;
+                end;
+                if value:IsA("Player") and value == localPlayer then
+                        return true;
+                end;
+                return false;
+        end;
+        if type(value) == "string" and localPlayer then
+                local raw, compact = normalizeTargetString(value);
+                local names = {
+                        localPlayer.Name and localPlayer.Name:lower() or "",
+                        localPlayer.DisplayName and localPlayer.DisplayName:lower() or "",
+                        char and char.Name and char.Name:lower() or "",
+                        tostring(localPlayer.UserId)
+                };
+                for _, name in ipairs(names) do
+                        if raw == name then
+                                return true;
+                        end;
+                        local compactName = name:gsub("[^%w]", "");
+                        if compact ~= "" and compact == compactName then
+                                return true;
+                        end;
+                end;
+        end;
+        return false;
+end;
+
+local function isTargeted(ball, char)
+        local attrNow = isAttrTargeted(ball, char);
+        local charHighlight, charColor = getHighlightColor(char);
+        local ballHighlight, ballHighlightColor = getHighlightColor(ball);
+        local targeted = false;
+        if charHighlight and charColor and (charHighlight.FillTransparency or 0) < 0.9 then
+                if ball and ball:IsA("BasePart") and colorsClose(ball.Color, charColor, 0.05) then
+                        targeted = true;
+                elseif ballHighlight and ballHighlightColor and (ballHighlight.FillTransparency or 0) < 0.9 and colorsClose(ballHighlightColor, charColor, 0.05) then
+                        targeted = true;
+                end;
+        end;
+        if not targeted and parryState.trajectoryFallback and ball and char and ball:IsA("BasePart") then
+                local hrp = char:FindFirstChild("HumanoidRootPart");
+                if hrp then
+                        local vel = getBallVelocity(ball);
+                        local toPlayer = hrp.Position - ball.Position;
+                        local dist = toPlayer.Magnitude;
+                        if dist > 0.5 and vel.Magnitude > 5 then
+                                local cos = vel.Unit:Dot(toPlayer.Unit);
+                                local vy = math.abs(vel.Y) / math.max(vel.Magnitude, 1);
+                                if cos > 0.985 and vy < 0.5 then
+                                        targeted = true;
+                                end;
+                        end;
+                end;
+        end;
+        return targeted, attrNow;
+end;
+
+local function resolveRemote()
+        local remote = cfg.remote;
+        if not remote then
+                return nil, nil;
+        end;
+        local fallbackArgs = cfg.remoteArgs;
+        local function resolveOne(item)
+                if typeof(item) == "Instance" then
+                        if item.Parent then
+                                return item, fallbackArgs;
+                        end;
+                elseif type(item) == "table" then
+                        local inst = item.inst or item[1];
+                        local args = item.args or item[2] or fallbackArgs;
+                        if typeof(inst) == "Instance" and inst.Parent then
+                                return inst, args;
+                        end;
+                        if typeof(item.parent) == "Instance" and type(item.name) == "string" and item.parent.Parent then
+                                local found = item.parent:FindFirstChild(item.name, true);
+                                if found and found.Parent then
+                                        return found, args;
+                                end;
+                        end;
+                end;
+                return nil, nil;
+        end;
+        if typeof(remote) == "Instance" or (type(remote) == "table" and (remote.inst or remote.parent or remote[1])) then
+                return resolveOne(remote);
+        end;
+        if type(remote) == "table" then
+                for _, item in ipairs(remote) do
+                        local inst, args = resolveOne(item);
+                        if inst then
+                                return inst, args;
+                        end;
+                end;
+        end;
+        return nil, nil;
+end;
+
+local function fireRemote(remote, args)
+        if not remote or typeof(remote) ~= "Instance" or not remote.Parent then
+                return false;
+        end;
+        local values = args;
+        if type(values) == "function" then
+                local ok, dynamic = pcall(values, remote);
+                if not ok or dynamic == nil then
+                        return false;
+                end;
+                values = dynamic;
+        end;
+        if values == nil then
+                values = {};
+        end;
+        if type(values) ~= "table" then
+                values = { values };
+        end;
+        local count = type(values.n) == "number" and values.n or #values;
+        local className = remote.ClassName;
+        local ok = false;
+        if className == "RemoteEvent" then
+                ok = pcall(function()
+                        remote:FireServer(unpackArgs(values, 1, count));
+                end);
+        elseif className == "RemoteFunction" then
+                ok = pcall(function()
+                        remote:InvokeServer(unpackArgs(values, 1, count));
+                end);
+        elseif className == "BindableEvent" then
+                ok = pcall(function()
+                        remote:Fire(unpackArgs(values, 1, count));
+                end);
+        elseif className == "BindableFunction" then
+                ok = pcall(function()
+                        remote:Invoke(unpackArgs(values, 1, count));
+                end);
+        end;
+        return ok == true;
+end;
+
+local function resolveBtn()
+        local btn = cfg.btn;
+        if not btn then
+                return nil;
+        end;
+        local function resolveOne(item)
+                if typeof(item) == "Instance" then
+                        if item:IsA("GuiButton") and item.Parent then
+                                return item;
+                        end;
+                elseif type(item) == "table" and typeof(item.parent) == "Instance" and type(item.name) == "string" and item.parent.Parent then
+                        local found = item.parent:FindFirstChild(item.name, true);
+                        if found and found:IsA("GuiButton") and found.Parent then
+                                return found;
+                        end;
+                end;
+                return nil;
+        end;
+        if typeof(btn) == "Instance" or (type(btn) == "table" and (btn.parent or btn.name)) then
+                return resolveOne(btn);
+        end;
+        if type(btn) == "table" then
+                for _, item in ipairs(btn) do
+                        local found = resolveOne(item);
+                        if found then
+                                return found;
+                        end;
+                end;
+        end;
+        return nil;
+end;
+
+local function pressBtn(btn)
+        if type(firesignal) ~= "function" or not btn or not btn:IsA("GuiButton") or not btn.Parent then
+                return false;
+        end;
+        local function fireSignal(signal)
+                if typeof(signal) ~= "RBXScriptSignal" then
+                        return false;
+                end;
+                local hit = false;
+                local conn = signal:Connect(function()
+                        hit = true;
+                end);
+                local ok = pcall(function()
+                        firesignal(signal);
+                end);
+                task.wait();
+                if conn then
+                        conn:Disconnect();
+                end;
+                return ok and hit;
+        end;
+        if fireSignal(btn.Activated) then
+                return true;
+        end;
+        return fireSignal(btn.MouseButton1Click);
+end;
+
+local function DoParry(isSpam)
+        if not parryState.apEnabled and not isSpam then
+                return false;
+        end;
+        if not isSpam then
+                local now = tick();
+                if now - parryState.directWindowAt > 0.03 then
+                        parryState.directWindowAt = now;
+                        parryState.directWindowCount = 0;
+                elseif parryState.directWindowCount >= 3 then
+                        return false;
+                end;
+                parryState.directWindowCount = parryState.directWindowCount + 1;
+        end;
+        local function rollback()
+                if not isSpam and parryState.directWindowCount > 0 then
+                        parryState.directWindowCount = parryState.directWindowCount - 1;
+                end;
+        end;
+        local remote, remoteArgs = resolveRemote();
+        if remote and fireRemote(remote, remoteArgs) then
+                return true;
+        end;
+        local btn = resolveBtn();
+        if btn and pressBtn(btn) then
+                return true;
+        end;
+        if sendFKey() then
+                return true;
+        end;
+        rollback();
+        return false;
+end;
+
+local function queueParry(hasTarget)
+        if not parryState.apEnabled or not hasTarget then
+                return;
+        end;
+        local now = tick();
+        if now - parryState.lastQueueTime < 0.003 then
+                return;
+        end;
+        parryState.lastQueueTime = now;
+        local ok, err = pcall(DoParry, false);
+        if not ok then
+                apWarn(err);
+        end;
+end;
+
+local function isSpamEffective(now)
+        if parryState.spam then
+                return true, "manual";
+        end;
+        if parryState.apEnabled and parryState.spamAuto and (now or tick()) < (parryState.clashUntil or 0) then
+                return true, "clash";
+        end;
+        return false, nil;
+end;
+
+local nearestEnemyCache = { t = -1, dist = math.huge, hrp = nil, forHrp = nil };
+local function nearestEnemy(hrp, now)
+        if nearestEnemyCache.forHrp == hrp and now - nearestEnemyCache.t < 0.05 then
+                return nearestEnemyCache.dist, nearestEnemyCache.hrp;
+        end;
+        local bestDist, bestHrp = math.huge, nil;
+        for _, plr in ipairs(Players:GetPlayers()) do
+                if plr ~= localPlayer then
+                        local char = plr.Character;
+                        local otherHrp = char and char:FindFirstChild("HumanoidRootPart");
+                        local hum = char and char:FindFirstChildOfClass("Humanoid");
+                        if otherHrp and (not hum or hum.Health > 0) then
+                                local dist = (otherHrp.Position - hrp.Position).Magnitude;
+                                if dist < bestDist then
+                                        bestDist, bestHrp = dist, otherHrp;
+                                end;
+                        end;
+                end;
+        end;
+        nearestEnemyCache.t = now;
+        nearestEnemyCache.dist = bestDist;
+        nearestEnemyCache.hrp = bestHrp;
+        nearestEnemyCache.forHrp = hrp;
+        return bestDist, bestHrp;
+end;
+
+local function updateClash(now, hrp, ball, targeted, speed, rawDist, tca, missDist)
+        if not parryState.spamAuto or not parryState.apEnabled then
+                if parryState.clashActive then
+                        parryState.clashActive = false;
+                        updateSpamAutoLabel();
+                end;
+                return false;
+        end;
+        local enemyDist, enemyHrp = nearestEnemy(hrp, now);
+        local fastEnough = speed >= 38 or enemyDist <= 13;
+        if enemyHrp and enemyDist <= 24 and rawDist <= 38 and fastEnough then
+                local ballToEnemy = (ball.Position - enemyHrp.Position).Magnitude;
+                local headingToCluster = missDist <= 12 or ballToEnemy <= 18;
+                if ballToEnemy <= 38 and headingToCluster and (targeted or ballToEnemy <= 20 or tca <= 0.45) then
+                        parryState.clashUntil = now + 0.35;
+                end;
+        end;
+        local active = now < (parryState.clashUntil or 0);
+        if active ~= parryState.clashActive then
+                parryState.clashActive = active;
+                updateSpamAutoLabel();
+        end;
+        return active;
+end;
+
+local function evaluateThreat(ball, hrp, ballVel, pingMs, targeted)
+        local profile = Profiles[cfg.profile] or Profiles.Balance;
+        local relPos = ball.Position - hrp.Position;
+        local rawDist = relPos.Magnitude;
+        local hrpVel = hrp.AssemblyLinearVelocity or Vector3.zero;
+        local relVel = ballVel - hrpVel;
+        local relSpeedSq = relVel:Dot(relVel);
+        local hitRadius = math.clamp(4.8 + ball.Size.Magnitude * 0.15, 5, 7.5);
+        local oneWay = math.clamp(pingMs or 0, 0, 250) / 2000;
+        local baseLead = parryState.preclick and getPreclickLead(pingMs) or math.clamp(0.02 + oneWay, 0.02, 0.12);
+        local baseLeadNoPing = parryState.preclick and 0.045 or 0.02;
+        local frameLead = math.clamp(parryState.lastDt or 0.016, 0, 0.033) * 0.75;
+        local lead = baseLead * profile.leadScale + frameLead;
+        local leadNoPing = baseLeadNoPing * profile.leadScale + frameLead;
+        if relSpeedSq < 1 then
+                return math.huge, rawDist, 0, false, lead, hitRadius, leadNoPing;
+        end;
+        local tca = -(relPos:Dot(relVel)) / relSpeedSq;
+        local closing = rawDist > 0.001 and -(relPos.Unit:Dot(relVel)) or relVel.Magnitude;
+        local tcaClamped = math.clamp(tca, 0, 0.75);
+        local predictedBall = ball.Position + ballVel * tcaClamped;
+        local predictedPlayer = hrp.Position + hrpVel * tcaClamped;
+        local missDist = (predictedBall - predictedPlayer).Magnitude;
+        local curveBonus = ((ballState.curveState[ball] or 0) > 2.5) and 1.5 or 0;
+        local allowance = hitRadius + (targeted and 2.5 or 0) + curveBonus + profile.allowanceBonus;
+        local pointBlank = rawDist <= hitRadius and closing > 0;
+        local shouldParry = pointBlank or (tca <= lead and tca >= -0.05 and closing >= 6 and missDist <= allowance);
+        return tca, missDist, closing, shouldParry, lead, hitRadius, leadNoPing;
+end;
+
+local function setActiveParryLock(ball, now, tca)
+        parryState.activeParryBall = ball;
+        parryState.activeParryReleaseAt = now + math.clamp((tca or 0) + 0.1, 0.12, 0.8);
+end;
+
+local function fireParryOnce(ball, now, tca, reason)
+        if not parryState.apEnabled then
+                return false;
+        end;
+        if isSpamEffective(now) then
+                return false;
+        end;
+        if parryState.activeParryBall and parryState.activeParryBall ~= ball and now < parryState.activeParryReleaseAt and not parryState.clashActive and tca > 0.04 then
+                return false;
+        end;
+        if now < parryState.nextPar then
+                return false;
+        end;
+        if now - (ballState.lastParryPerBall[ball] or -math.huge) < 0.35 then
+                return false;
+        end;
+        parryState.nextPar = now + parryState.parCd;
+        parryState.lastParryTime = now;
+        parryState.lastParryReason = reason;
+        ballState.lastParryPerBall[ball] = now;
+        setActiveParryLock(ball, now, tca);
+        queueParry(true);
+        return true;
+end;
+
+setupDebugIcon = function(IconModule)
+        local existing = nil;
+        if IconModule.getIcon then
+                local ok, value = pcall(IconModule.getIcon, "APDebug");
+                if ok then
+                        existing = value;
+                end;
+        end;
+        iconHide(existing);
+        local icon = IconModule.new();
+        icon:disableOverlay(true);
+        icon:setName("APDebug");
+        icon:setImage("rbxassetid://11348555035");
+        icon:align("Right");
+        topbarState.debugIconInstance = icon;
+        local menu = icon:addMenu();
+        topbarState.debugStateOption = menu:new();
+        topbarState.debugStateOption:setLabel("State: " .. parryState.apState);
+        topbarState.debugTargetOption = menu:new();
+        topbarState.debugTargetOption:setLabel("Targeted: No");
+        topbarState.debugBallsOption = menu:new();
+        topbarState.debugBallsOption:setLabel("Balls: 0");
+        topbarState.debugCooldownOption = menu:new();
+        topbarState.debugCooldownOption:setLabel("CD: 0.00s");
+        if icon.setCaption then
+                icon:setCaption(parryState.apState);
+        end;
+end;
+
+local function setupTopbarIcon()
+        local ok, IconModule = pcall(function()
+                return loadstring(game:HttpGet("https://ltseverydayyou.gitlab.io/uuuuuuu/Icon.luau"))();
+        end);
+        if not ok or not IconModule then
+                return;
+        end;
+        local existing = nil;
+        if IconModule.getIcon then
+                local okExisting, value = pcall(IconModule.getIcon, "AutoParry");
+                if okExisting then
+                        existing = value;
+                end;
+        end;
+        iconHide(existing);
+        local icon = IconModule.new();
+        icon:setName("AutoParry");
+        icon:setLabel("Auto Parry");
+        icon:setImage("rbxassetid://11322093465");
+        icon:align("Center");
+        topbarState.topbarIconInstance = icon;
+        local dropdown = icon:addMenu();
+
+        topbarState.visualizerOption = dropdown:new();
+        topbarState.visualizerOption:setLabel("Visual: OFF");
+        topbarState.visualizerOption:oneClick(function()
+                toggleVisualizer();
+        end);
+
+        topbarState.apOption = dropdown:new();
+        topbarState.apOption:setLabel("AP: ON");
+        topbarState.apOption:oneClick(function()
+                setApEnabled(not parryState.apEnabled);
+        end);
+
+        topbarState.modeOption = dropdown:new();
+        topbarState.modeOption:setLabel("Mode: " .. cfg.profile);
+        topbarState.modeOption:oneClick(function()
+                cycleProfile();
+        end);
+        local modeDropdown = topbarState.modeOption:addMenu();
+        for _, name in ipairs(profileOrder) do
+                local entry = modeDropdown:new();
+                entry:setLabel(name);
+                entry:oneClick(function()
+                        applyProfile(name);
+                end);
+        end;
+
+        topbarState.spamOption = dropdown:new();
+        topbarState.spamOption:setLabel("Spam: OFF");
+        topbarState.spamOption:oneClick(function()
+                toggleSpam();
+        end);
+
+        topbarState.spamAutoOption = dropdown:new();
+        topbarState.spamAutoOption:setLabel("AutoSpam: ON");
+        topbarState.spamAutoOption:oneClick(function()
+                toggleSpamAuto();
+        end);
+
+        topbarState.preclickOption = dropdown:new();
+        topbarState.preclickOption:setLabel("Preclick: ON");
+        topbarState.preclickOption:oneClick(function()
+                togglePreclick();
+        end);
+
+        topbarState.pingDetectOption = dropdown:new();
+        topbarState.pingDetectOption:setLabel("Ping Detect: ON");
+        topbarState.pingDetectOption:oneClick(function()
+                togglePingBasedDetection();
+        end);
+
+        topbarState.debugToggleOption = dropdown:new();
+        topbarState.debugToggleOption:setLabel("Debug: OFF");
+        topbarState.debugToggleOption:oneClick(function()
+                setDebugEnabled(not topbarState.debugEnabled, IconModule);
+        end);
+
+        if IsOnMobile then
+                topbarState.touchOpt = dropdown:new();
+                topbarState.touchOpt:setLabel("TouchLock: " .. (topbarState.touchLock and "ON" or "OFF"));
+                topbarState.touchOpt:oneClick(function()
+                        setTouchLockEnabled(not topbarState.touchLock);
+                end);
+        end;
+
+        updateApLabel();
+        updateSpamLabel();
+        updateSpamAutoLabel();
+        updatePreclickLabel();
+        updatePingDetectLabel();
+        updateVisualizerLabel();
+        updateModeLabel();
+        if topbarState.debugEnabled then
+                setDebugEnabled(true, IconModule);
+        else
+                updateDebugMenu(0, false, tick());
+        end;
+end;
+
 local function AutoParryStep(dt)
-	local ps = parryState;
-	local vs = visualizerState;
-	local bs = ballState;
-	ps.curFrame = ps.curFrame + 1;
-	character = localPlayer.Character or character;
-	ensureCharacterTargetSignals(character);
-	local hrp = waitForChildFast(character, "HumanoidRootPart");
-	local balls = getBalls();
-	local hasBalls = #balls > 0;
-	attachVisualizer(hasBalls);
-	local showViz = isVisualizerEnabled() and hasBalls;
-	local nowFrame = tick();
-	local pingFrame = ps.pingBasedDetection and getPing() or 0;
-	if not (hrp and hrp.Position) then
-		return;
-	end;
-	cleanupCloseParryBlocks(hrp);
-	if ps.activeParryBall and ps.activeParryBall.Parent then
-		local old = ps.activeParryBall;
-		local activeState = getBallTargetState(old, character, ps.curFrame, true);
-		local activeTargeted = activeState and (activeState.targeted or activeState.attrNow);
-		if activeState and (not activeTargeted) then
-			bs.closeParryBlocked[old] = nil;
-			bs.targetedSince[old] = nil;
-			bs.targetStartDist[old] = nil;
-			clearPendingBall(old);
-			ps.nextPar = 0;
-			ps.clearActiveParryLock(old);
-			if not tryPromoteImmediateBall(balls, character, hrp, old, pingFrame) then
-				safeFlush(character, hrp, true);
-			end;
-		end;
-	end;
-	local spamWindowUntil = hasBalls and (nowFrame + 0.06) or 0;
-	local spamFastUntil = 0;
-	local spamBurstUntil = 0;
-	updateGuiTargets(hrp, hasBalls);
-	local anyTargeted = false;
-	if hasBalls then
-		local seen = {};
-		local pendingImmediate = false;
-		local focusPos = nil;
-		local focusDist = math.huge;
-		local focusPosTargeted = nil;
-		local focusDistTargeted = math.huge;
-		local focusIsTargeted = false;
-		local primBaseSize, primPredictNoPing, primPredictRadius;
-		for _, ball in balls do
-			if ball and ball.Position then
-				seen[ball] = true;
-				local vis = getBallVisual(ball);
-				local ringBall = vis and vis.ring;
-				local dGui = vis and vis.gui;
-				local dText = vis and vis.text;
-				local rawDist = (ball.Position - hrp.Position).Magnitude;
-				local dist = rawDist / vs.distanceDivisor;
-				local now = nowFrame;
-				if ringBall then
-					ringBall.CFrame = CFrame.new(ball.Position);
-				end;
-				local velocity = ball.AssemblyLinearVelocity or ball.Velocity or Vector3.zero;
-				local lastVel = bs.lastBallVel[ball] or Vector3.zero;
-				local sample = bs.lastBallSamples[ball];
-				local sampleDt = sample and now - sample.t or 0;
-				local posDelta = sample and ball.Position - sample.pos or Vector3.zero;
-				if not sample or sampleDt > 0.4 then
-					sample = {
-						pos = ball.Position,
-						t = now
-					};
-					sampleDt = 0;
-					posDelta = Vector3.zero;
-				end;
-				local prevRawDist = bs.lastDistToPlayer[ball];
-				local closingSpeed = 0;
-				if prevRawDist then
-					local distDt = math.max(sampleDt > 0 and sampleDt or (dt or ps.stepDt), 0.001);
-					closingSpeed = (prevRawDist - rawDist) / distDt;
-				end;
-				bs.lastDistToPlayer[ball] = rawDist;
-				local manualVel = sampleDt > 0 and posDelta / math.max(sampleDt, 0.001) or velocity;
-				local instantVel = velocity;
-				if instantVel.Magnitude < 0.001 or instantVel.Magnitude < manualVel.Magnitude * 0.5 then
-					instantVel = manualVel;
-				end;
-				local chosenVel = instantVel;
-				local directionVelocity = instantVel;
-				local lastMoveTime = bs.lastBallMoveTime[ball] or 0;
-				if chosenVel.Magnitude >= 4 then
-					bs.lastBallMoveTime[ball] = now;
-				elseif lastVel.Magnitude > 8 and now - lastMoveTime < 0.2 then
-					chosenVel = lastVel:Lerp(chosenVel, 0.15);
-				end;
-				local smoothingAlpha = sampleDt > 0 and math.clamp(sampleDt / 0.04, 0.35, 0.9) or 0.45;
-				bs.lastBallSamples[ball] = {
-					pos = ball.Position,
-					t = now
-				};
-				velocity = lastVel:Lerp(chosenVel, smoothingAlpha);
-				local speed = velocity.Magnitude;
-				local prevSpeed = bs.smoothedSpeed[ball] or speed;
-				local speedLerp = math.clamp((dt or 0.016) / 0.03, 0.35, 0.95);
-				speed = prevSpeed + (speed - prevSpeed) * speedLerp;
-				bs.smoothedSpeed[ball] = speed;
-				bs.lastBallVel[ball] = velocity;
-				local history = bs.motionHistory[ball];
-				local curveStrength = 0;
-				local lateralAccel = 0;
-				local directionTurn = 0;
-				if history and sampleDt > 0.001 then
-					local prevVel = history.vel or Vector3.zero;
-					local prevSpeedHist = prevVel.Magnitude;
-					if prevSpeedHist > 2 and directionVelocity.Magnitude > 2 then
-						local dirDot = math.clamp(prevVel.Unit:Dot(directionVelocity.Unit), -1, 1);
-						directionTurn = math.acos(dirDot);
-						local accel = (directionVelocity - prevVel) / math.max(sampleDt, 0.001);
-						local along = directionVelocity.Unit * accel:Dot(directionVelocity.Unit);
-						lateralAccel = (accel - along).Magnitude;
-						curveStrength = math.max(directionTurn / math.max(sampleDt, 0.001), lateralAccel / math.max(directionVelocity.Magnitude, 1));
-					end;
-				end;
-				bs.motionHistory[ball] = {
-					vel = directionVelocity,
-					pos = ball.Position,
-					t = now
-				};
-				local prevCurve = bs.curveState[ball] or 0;
-				local curveAlpha = math.clamp((sampleDt > 0 and sampleDt or (dt or 0.016)) / 0.05, 0.2, 0.8);
-				local smoothedCurve = prevCurve + (curveStrength - prevCurve) * curveAlpha;
-				bs.curveState[ball] = smoothedCurve;
-				local baseSize = 10 + speed * vs.speedScale * 2;
-				local multiplier = 0.12;
-				if speed < 60 then
-					multiplier = 0.06;
-				elseif speed > 120 then
-					multiplier = 0.2;
-				elseif speed > 80 then
-					multiplier = 0.16;
-				end;
-				local effectiveSpeed = math.max(speed - 5, 0);
-				local speedBoost = 0.05;
-				if speed > 160 then
-					speedBoost = 0.12;
-				elseif speed > 120 then
-					speedBoost = 0.09;
-				elseif speed > 80 then
-					speedBoost = 0.07;
-				end;
-				local ping = pingFrame;
-				local baseFactor = math.clamp(vs.predictBase / 50, 0.25, 2);
-				local predictRadiusNoPing = vs.predictMinRadius + vs.predictExtra * baseFactor + effectiveSpeed * (multiplier + speedBoost) * baseFactor;
-				local predictRadius = predictRadiusNoPing + ping * vs.pingPredictScale;
-				local preEntryMargin = math.clamp(predictRadius * 0.12 + ping * 0.018, 3, 14);
-				local parryPredictRadius = predictRadius + preEntryMargin;
-				if ringBall then
-					rescaleRing(ringBall, baseSize, nil, dt);
-				end;
-				if not focusIsTargeted and rawDist < focusDist then
-					focusDist = rawDist;
-					focusPos = ball.Position;
-					primBaseSize = baseSize;
-					primPredictNoPing = predictRadiusNoPing;
-					primPredictRadius = predictRadius;
-				end;
-				local inPredict = rawDist <= predictRadius;
-				local nearPredict = rawDist <= predictRadius + preEntryMargin;
-				local inParryPredict = rawDist <= parryPredictRadius;
-				local displayedPredict = predictRadius;
-				rangeText.Text = tostring(round(displayedPredict, 1));
-				if rangeMulti then
-					rangeMulti.Text = string.format("%.1fx", round(displayedPredict / 100, 1));
-				end;
-				if dText then
-					dText.Text = tostring(round(dist, 1));
-				end;
-				local prevInPredict = bs.wasInPredict[ball] or false;
-				if nearPredict then
-					bs.predictEnterAt[ball] = bs.predictEnterAt[ball] or now;
-					ps.resetToken = ps.resetToken + 1;
-				elseif prevInPredict then
-					bs.predictEnterAt[ball] = nil;
-				else
-					bs.predictEnterAt[ball] = nil;
-				end;
-				bs.wasInPredict[ball] = nearPredict;
-				local settleTime = math.clamp(0.003 + ping * 0.0002, 0.002, 0.014);
-				local settledInPredict = nearPredict and bs.predictEnterAt[ball] and now - bs.predictEnterAt[ball] >= settleTime;
-				local forceTargetRefresh = rawDist <= math.max(20, parryPredictRadius * 1.2) or ps.activeParryBall == ball or ps.pendingSet[ball] ~= nil;
-				local targetState = getBallTargetState(ball, character, ps.curFrame, forceTargetRefresh);
-				local targetKnown = targetState ~= nil;
-				local targeted = targetKnown and targetState.targeted or false;
-				local ballHighlight = targetKnown and targetState.ballHighlight or nil;
-				local charHighlight = targetKnown and targetState.charHighlight or nil;
-				local ballColor = targetKnown and targetState.ballColor or nil;
-				local charColor = targetKnown and targetState.charColor or nil;
-				local attrNow = targetKnown and targetState.attrNow or false;
-				local charHighlightEnabled = targetKnown and charHighlight and charHighlight.Enabled ~= false or false;
-				local currentTargetConfirmed = targeted or attrNow;
-				local targetJustAcquired = false;
-				local attrJustAcquired = false;
-				local combinedTargetJustAcquired = false;
-				local prevTargetConfirmed = bs.targetConfirmActive[ball] == true;
-				if currentTargetConfirmed and (not prevTargetConfirmed) then
-					combinedTargetJustAcquired = true;
-					bs.lastParryPerBall[ball] = -math.huge;
-					bs.closeParryBlocked[ball] = nil;
-					if now < ps.nextPar then
-						ps.nextPar = now;
-					end;
-					bs.targetedSince[ball] = now;
-					bs.targetStartDist[ball] = rawDist;
-				elseif (not currentTargetConfirmed) and prevTargetConfirmed then
-					bs.closeParryBlocked[ball] = nil;
-				end;
-				bs.targetConfirmActive[ball] = currentTargetConfirmed;
-				if targetKnown and currentTargetConfirmed then
-					anyTargeted = true;
-					if ps.spamAuto and (not ps.spam) then
-						ps.spam = true;
-						updateSpamLabel();
-					end;
-					if rawDist < focusDistTargeted then
-						focusDistTargeted = rawDist;
-						focusPosTargeted = ball.Position;
-						focusIsTargeted = true;
-						primBaseSize = baseSize;
-						primPredictNoPing = predictRadiusNoPing;
-						primPredictRadius = predictRadius;
-					end;
-				end;
-				if targetKnown then
-					local lastChar = bs.lastCharHighlightEnabled[ball] or false;
-					if charHighlightEnabled and (not lastChar) then
-						bs.lastParryPerBall[ball] = -math.huge;
-					end;
-					local lastMatch = bs.lastHighlightMatch[ball] or false;
-					local highlightsMatchNow = targeted;
-					if highlightsMatchNow and (not lastMatch) then
-						targetJustAcquired = true;
-						bs.lastParryPerBall[ball] = -math.huge;
-						bs.closeParryBlocked[ball] = nil;
-						if now < ps.nextPar then
-							ps.nextPar = now;
-						end;
-						bs.targetedSince[ball] = now;
-						bs.targetStartDist[ball] = rawDist;
-					elseif not highlightsMatchNow and lastMatch then
-						bs.lastParryPerBall[ball] = -math.huge;
-						bs.targetedSince[ball] = nil;
-						if not attrNow then
-							bs.closeParryBlocked[ball] = nil;
-							ps.nextPar = 0;
-							bs.targetStartDist[ball] = nil;
-						end;
-					end;
-					bs.lastHighlightMatch[ball] = highlightsMatchNow;
-					bs.lastCharHighlightEnabled[ball] = charHighlightEnabled;
-					local prevAttrState = bs.lastAttrTargeted[ball];
-					if attrNow and (not prevAttrState) then
-						attrJustAcquired = true;
-						bs.lastParryPerBall[ball] = -math.huge;
-						bs.closeParryBlocked[ball] = nil;
-						if now < ps.nextPar then
-							ps.nextPar = now;
-						end;
-					end;
-					if attrNow and (bs.targetStartDist[ball] == nil) then
-						bs.targetStartDist[ball] = rawDist;
-					elseif not attrNow and prevAttrState and (not targeted) then
-						bs.lastParryPerBall[ball] = -math.huge;
-						ps.nextPar = 0;
-						bs.targetStartDist[ball] = nil;
-					end;
-					bs.lastAttrTargeted[ball] = attrNow;
-				end;
-				local highlightsMatch = bs.lastHighlightMatch[ball] == true;
-				local hasTargetLock = targeted and bs.targetedSince[ball] ~= nil;
-				local approaching = false;
-				local isBait = false;
-				local lobBlocked = false;
-				local dotNow = 0;
-				local towardSpeed = 0;
-				local movingAway = false;
-				local directionSpeed = directionVelocity.Magnitude;
-				local hrpVelocity = hrp.AssemblyLinearVelocity or Vector3.zero;
-				local relPos = ball.Position - hrp.Position;
-				local relVel = directionVelocity - hrpVelocity;
-				local relSpeedSq = relVel:Dot(relVel);
-				local closestTime = 0;
-				local closestDist = rawDist;
-				if relSpeedSq > 1 then
-					closestTime = math.clamp(-(relPos:Dot(relVel)) / relSpeedSq, 0, 0.35);
-					closestDist = (relPos + relVel * closestTime).Magnitude;
-				end;
-				local curveMetric = bs.curveState[ball] or 0;
-				local activelyCurving = directionSpeed > 10 and curveMetric > 2.5;
-				local flatDirection = Vector3.new(directionVelocity.X, 0, directionVelocity.Z);
-				local flatSpeed = flatDirection.Magnitude;
-				local upwardSpeed = math.max(directionVelocity.Y, 0);
-				local heightDelta = ball.Position.Y - hrp.Position.Y;
-				local strongRisingLob = upwardSpeed > math.max(16, flatSpeed * 0.85) and heightDelta > math.max(6, predictRadius * 0.18);
-				if strongRisingLob and rawDist > math.max(12, parryPredictRadius * 0.72) then
-					lobBlocked = true;
-				end;
-				if directionSpeed >= 1 then
-					local toYou = hrp.Position - ball.Position;
-					local mag = toYou.Magnitude;
-					if mag > 0.001 then
-						local dirToYou = toYou / mag;
-						local velDir = directionSpeed > 0.001 and directionVelocity.Unit or dirToYou;
-						dotNow = dirToYou:Dot(velDir);
-						towardSpeed = directionVelocity:Dot(dirToYou);
-						local toward = towardSpeed > math.max(1.2, directionSpeed * 0.05);
-						local away = towardSpeed < (-math.max(1.5, directionSpeed * 0.08));
-						local wasAway = bs.lastAwayFlag[ball];
-						if away then
-							if not wasAway then
-								bs.awaySince[ball] = now;
-							end;
-							bs.lastAwayFlag[ball] = true;
-						else
-							if wasAway then
-								local startAway = bs.awaySince[ball];
-								if toward and startAway and now - startAway >= 0.06 then
-									bs.baitUntil[ball] = now + 0.14;
-								end;
-							end;
-							bs.lastAwayFlag[ball] = false;
-						end;
-						local baitActive = bs.baitUntil[ball] and now < bs.baitUntil[ball] and rawDist > parryPredictRadius * 0.6;
-						local breakBait = towardSpeed > math.max(9, directionSpeed * 0.16) or closingSpeed > math.max(10, directionSpeed * 0.22);
-						isBait = baitActive and (not breakBait);
-						approaching = toward and (not isBait);
-						movingAway = towardSpeed < (-math.max(2, directionSpeed * 0.08));
-					end;
-				else
-					bs.lastAwayFlag[ball] = false;
-					bs.awaySince[ball] = nil;
-				end;
-				local forceToward = false;
-				if directionSpeed >= 8 then
-					local fastRadialToward = towardSpeed > math.max(9, directionSpeed * 0.18);
-					local fastClosing = closingSpeed > math.max(14, directionSpeed * 0.24);
-					local closeAndClosing = rawDist <= math.max(22, parryPredictRadius * 0.9) and closingSpeed > 8;
-					local predictedIntercept = closestTime > 0 and closestDist <= math.max(8, parryPredictRadius * 0.72);
-					local curveIntercept = activelyCurving and closestTime > 0 and closestDist <= math.max(11, parryPredictRadius * 0.9);
-					forceToward = fastRadialToward or fastClosing or closeAndClosing or predictedIntercept or curveIntercept;
-				end;
-				if forceToward then
-					approaching = true;
-					movingAway = false;
-				end;
-				if lobBlocked then
-					approaching = false;
-					forceToward = false;
-				end;
-				if ps.activeParryBall == ball then
-					clearPendingBall(ball);
-					if targetKnown and (not targeted) and (not attrNow) then
-						bs.closeParryBlocked[ball] = nil;
-						ps.nextPar = 0;
-						ps.clearActiveParryLock(ball);
-						safeFlush(character, hrp);
-					elseif now >= ps.activeParryReleaseAt or (movingAway and rawDist > math.max(10, parryPredictRadius * 0.55)) then
-						ps.clearActiveParryLock(ball);
-						safeFlush(character, hrp);
-					end;
-				end;
-				local ignoreMovingAwayForClash = bs.targetStartDist[ball] ~= nil and bs.targetStartDist[ball] <= 50;
-				local curveStillThreatening = activelyCurving and closestTime > 0 and closestDist <= math.max(12, parryPredictRadius);
-				local movingAwayBlocked = movingAway and (not ignoreMovingAwayForClash) and (not forceToward) and (not curveStillThreatening);
-				local timingSpeed = math.max(speed, directionSpeed * 0.9);
-				local toRingTime = approaching and timingSpeed > 1 and math.max((rawDist - parryPredictRadius), 0) / timingSpeed or math.huge;
-				local closeHit = targeted and rawDist <= math.max(10, parryPredictRadius * 0.45);
-				local nearHitTime = timingSpeed > 1 and rawDist / timingSpeed or math.huge;
-				local preclickLead = ps.preclick and getPreclickLead(ping) or 0;
-				local preclickTooLate = ps.preclick and nearHitTime <= math.max(preclickLead * 0.65, 0.018);
-				local hitTime = nearHitTime;
-				if ps.preclick and (targeted or attrNow) then
-					hitTime = math.max(nearHitTime - preclickLead, 0);
-				end;
-				local veryFastHit = (not ps.preclick) and targeted and hitTime <= 0.18 + ping * vs.pingTimeScale;
-				local closeHitSafe = closeHit and (hitTime <= 0.3 or speed >= 25);
-				local targetSnap = targeted and inParryPredict and settledInPredict and (hitTime <= 0.6 or rawDist <= math.max(10, parryPredictRadius * 0.6));
-				local innerEmergency = (not ps.preclick) and targeted and rawDist <= math.max(8, predictRadius * 0.4);
-				local fastApproach = targeted and approaching and (hitTime <= 0.22 or rawDist <= parryPredictRadius * 0.95);
-				local retargetInsideZone = rawDist <= math.max(14, parryPredictRadius * 0.98);
-				local retargetTimeOk = hitTime <= 0.6 or rawDist <= math.max(10, parryPredictRadius * 0.75);
-				local instantRetarget = (targetJustAcquired or attrJustAcquired or combinedTargetJustAcquired) and currentTargetConfirmed and retargetInsideZone and retargetTimeOk;
-				local retargetOverrideMovingAway = instantRetarget and rawDist <= math.max(14, parryPredictRadius * 0.9);
-				local handoffZone = rawDist <= math.max(12, parryPredictRadius * 0.95);
-				local isOtherBall = ps.activeParryBall ~= nil and ps.activeParryBall ~= ball;
-				spamWindowUntil = math.max(spamWindowUntil, now + 0.08);
-				if nearPredict or hitTime <= 0.5 or rawDist <= math.max(24, parryPredictRadius * 1.35) then
-					spamWindowUntil = math.max(spamWindowUntil, now + 0.16);
-				end;
-				if inParryPredict then
-					spamWindowUntil = math.max(spamWindowUntil, now + 0.22);
-				end;
-				if rawDist <= math.max(10, parryPredictRadius * 0.75) or instantRetarget or innerEmergency then
-					spamFastUntil = math.max(spamFastUntil, now + 0.2);
-				elseif nearPredict and hitTime <= 0.25 then
-					spamFastUntil = math.max(spamFastUntil, now + 0.14);
-				elseif rawDist <= math.max(18, parryPredictRadius) and hitTime <= 0.45 then
-					spamFastUntil = math.max(spamFastUntil, now + 0.1);
-				end;
-				if rawDist <= math.max(12, parryPredictRadius * 0.85) or instantRetarget or innerEmergency or veryFastHit then
-					spamBurstUntil = math.max(spamBurstUntil, now + 0.16);
-				elseif currentTargetConfirmed and inParryPredict and hitTime <= 0.24 then
-					spamBurstUntil = math.max(spamBurstUntil, now + 0.12);
-				end;
-				local overlapHandoff = false;
-				local overlapDist = math.huge;
-				if isOtherBall then
-					overlapDist = getBallSeparation(ps.activeParryBall, ball);
-					overlapHandoff = overlapDist <= math.max(14, parryPredictRadius * 0.6);
-				end;
-				local parryTriggered = false;
-				if targetKnown and isOtherBall and currentTargetConfirmed and handoffZone and (not bs.closeParryBlocked[ball]) then
-					local immediateQueuedHandoff = rawDist <= parryPredictRadius or overlapHandoff or overlapDist <= math.max(18, parryPredictRadius * 0.8);
-					queuePendingBall(ball, hitTime, rawDist, parryPredictRadius, immediateQueuedHandoff);
-					local urgentHandoff = immediateQueuedHandoff or hitTime <= 0.18;
-					if urgentHandoff then
-						pendingImmediate = true;
-						spamBurstUntil = math.max(spamBurstUntil, now + 0.18);
-						ps.activeParryReleaseAt = math.min(ps.activeParryReleaseAt, now);
-						if ps.activeParryBall and ps.activeParryBall ~= ball then
-							bs.closeParryBlocked[ps.activeParryBall] = nil;
-							ps.clearActiveParryLock(ps.activeParryBall);
-						end;
-						if safeFlush(character, hrp, true) then
-							parryTriggered = true;
-						end;
-					else
-						ps.activeParryReleaseAt = math.min(ps.activeParryReleaseAt, now + 0.035);
-					end;
-				elseif ps.pendingSet[ball] and (((targetKnown and (not targeted) and (not attrNow) and ps.activeParryBall == nil)) or (not ball.Parent) or rawDist > math.max(22, parryPredictRadius * 1.35)) then
-					clearPendingBall(ball);
-				end;
-				if (ps.activeParryBall == nil or ps.activeParryBall == ball or now >= ps.activeParryReleaseAt) and instantRetarget and (not bs.closeParryBlocked[ball]) and ((not movingAwayBlocked) or retargetOverrideMovingAway) then
-					local nowRetarget = now;
-					local lastBallFire = bs.lastParryPerBall[ball] or (-math.huge);
-					if nowRetarget >= ps.nextPar and nowRetarget - lastBallFire > 0.05 then
-						ps.nextPar = nowRetarget + ps.parCd;
-						bs.lastParryPerBall[ball] = nowRetarget;
-						bs.closeParryBlocked[ball] = true;
-						ps.lastParryTime = nowRetarget;
-						parryTriggered = true;
-						setActiveParryLock(ball, nowRetarget, hitTime);
-						clearPendingBall(ball);
-						queueParry(false, true);
-					end;
-				end;
-				if (ps.activeParryBall == nil or ps.activeParryBall == ball or now >= ps.activeParryReleaseAt) and innerEmergency and hasTargetLock and (not bs.closeParryBlocked[ball]) and (not movingAwayBlocked) then
-					local nowInner = now;
-					local lastBallFire = bs.lastParryPerBall[ball] or (-math.huge);
-					if nowInner >= ps.nextPar and nowInner - lastBallFire > 0.05 then
-						ps.nextPar = nowInner + ps.parCd;
-						bs.lastParryPerBall[ball] = nowInner;
-						bs.closeParryBlocked[ball] = true;
-						ps.lastParryTime = nowInner;
-						parryTriggered = true;
-						setActiveParryLock(ball, nowInner, hitTime);
-						clearPendingBall(ball);
-						queueParry(false, true);
-					end;
-				end;
-				local outsideRing = rawDist >= math.max(predictRadius - math.max(preEntryMargin * 1.1, 2.5), predictRadius * 0.85);
-				local ringEdgeSafe = innerEmergency or rawDist >= parryPredictRadius * 0.6 or hitTime <= 0.2 or veryFastHit;
-				local ringTimeSoon = toRingTime <= 0.55 + ping * 0.003;
-				local function attemptParry()
-					if parryTriggered then
-						return;
-					end;
-					if not currentTargetConfirmed then
-						return;
-					end;
-					if lobBlocked and (not inParryPredict) and (not instantRetarget) and (not innerEmergency) then
-						return;
-					end;
-					if ps.activeParryBall ~= nil and ps.activeParryBall ~= ball and now < ps.activeParryReleaseAt then
-						return;
-					end;
-					if isBait and (not innerEmergency) then
-						return;
-					end;
-					if movingAwayBlocked then
-						return;
-					end;
-					if preclickTooLate then
-						return;
-					end;
-					if bs.closeParryBlocked[ball] and (rawDist > parryPredictRadius * 1.15 or now - (bs.lastParryPerBall[ball] or 0) > 2.0) then
-						bs.closeParryBlocked[ball] = nil;
-					end;
-					local inCloseBlock = bs.closeParryBlocked[ball] and rawDist <= parryPredictRadius * 1.15;
-					local slowClose = targeted and hasTargetLock and rawDist <= math.max(16, parryPredictRadius * 0.65) and speed >= 1.5 and hitTime <= 1.3;
-					local slowVeryClose = targeted and rawDist <= math.max(10, parryPredictRadius * 0.5) and speed > 0 and speed <= 6 and hitTime <= 1.6;
-					local slowMid = targeted and hasTargetLock and approaching and speed >= 7 and speed <= 26 and hitTime <= 1.15 and rawDist <= math.max(20, parryPredictRadius * 0.92);
-					local slowMid2 = targeted and hasTargetLock and speed >= 7 and speed <= 26 and hitTime <= 0.95 and rawDist <= math.max(18, parryPredictRadius * 0.88);
-					local canPredict = approaching and nearPredict and settledInPredict and highlightsMatch and hasTargetLock and (outsideRing or fastApproach) and (speed >= 12 or hitTime <= 0.25 or ringTimeSoon or fastApproach) or closeHitSafe and hasTargetLock or veryFastHit and hasTargetLock or targetSnap and hasTargetLock or innerEmergency and hasTargetLock or slowClose or slowVeryClose or slowMid or slowMid2;
-					if not canPredict and targeted and hasTargetLock and (not innerEmergency) then
-						if rawDist <= math.max(18, parryPredictRadius * 0.75) and hitTime <= 1.8 and speed >= 0.75 then
-							canPredict = true;
-						end;
-					end;
-					canPredict = canPredict and (not inCloseBlock);
-					canPredict = canPredict and inParryPredict;
-					canPredict = canPredict and ((not lobBlocked) or instantRetarget or innerEmergency);
-					if canPredict then
-						local nowTry = now;
-						local lastBallFire = bs.lastParryPerBall[ball] or (-math.huge);
-						local minBallCooldown = highlightsMatch and 0.7 or 0.35;
-						if nowTry >= ps.nextPar and nowTry - lastBallFire > minBallCooldown then
-							ps.nextPar = nowTry + ps.parCd;
-							bs.lastParryPerBall[ball] = nowTry;
-							if rawDist <= parryPredictRadius * 0.8 then
-								bs.closeParryBlocked[ball] = true;
-							end;
-							ps.lastParryTime = nowTry;
-							parryTriggered = true;
-							setActiveParryLock(ball, nowTry, hitTime);
-							clearPendingBall(ball);
-							queueParry(false, true);
-							return;
-						end;
-					end;
-					if parryTriggered then
-						return;
-					end;
-					local stillTargeted = currentTargetConfirmed;
-					if not stillTargeted then
-						return;
-					end;
-					local insideZone = rawDist <= math.max(12, parryPredictRadius * 0.95);
-					local movingToward = approaching or rawDist <= math.max(6, parryPredictRadius * 0.4);
-					local slowBand = speed >= 2 and speed <= 35;
-					local timeWindow = hitTime <= 2.5;
-					if insideZone and movingToward and slowBand and timeWindow and (not inCloseBlock) then
-						local nowInner = now;
-						local lastBallFire = bs.lastParryPerBall[ball] or (-math.huge);
-						if nowInner >= ps.nextPar and nowInner - lastBallFire > 0.5 then
-							ps.nextPar = nowInner + ps.parCd;
-							bs.lastParryPerBall[ball] = nowInner;
-							bs.closeParryBlocked[ball] = true;
-							ps.lastParryTime = nowInner;
-							parryTriggered = true;
-							setActiveParryLock(ball, nowInner, hitTime);
-							clearPendingBall(ball);
-							queueParry(false, true);
-						end;
-					end;
-				end;
-				attemptParry();
-				local function attemptAttrParry()
-					if parryTriggered then
-						return;
-					end;
-					if lobBlocked and (not inParryPredict) then
-						return;
-					end;
-					if ps.activeParryBall ~= nil and ps.activeParryBall ~= ball and now < ps.activeParryReleaseAt then
-						return;
-					end;
-					if targeted then
-						return;
-					end;
-					if bs.closeParryBlocked[ball] then
-						return;
-					end;
-					if isBait and (not innerEmergency) then
-						return;
-					end;
-					if movingAwayBlocked then
-						return;
-					end;
-					if preclickTooLate then
-						return;
-					end;
-					if not targetKnown then
-						return;
-					end;
-					local nowAttr = now;
-					local attrTargeted = attrNow;
-					if not attrTargeted then
-						return;
-					end;
-					local attrNear = rawDist <= math.max(10, parryPredictRadius * 0.9);
-					local attrFast = speed > 20 or hitTime <= 0.35;
-					if not (attrNear and attrFast) then
-						return;
-					end;
-					local lastBallFire = bs.lastParryPerBall[ball] or (-math.huge);
-					if nowAttr >= ps.nextPar and nowAttr - lastBallFire > 0.7 then
-						ps.nextPar = nowAttr + ps.parCd;
-						bs.lastParryPerBall[ball] = nowAttr;
-						ps.lastParryTime = nowAttr;
-						parryTriggered = true;
-						setActiveParryLock(ball, nowAttr, hitTime);
-						clearPendingBall(ball);
-						queueParry(false, true);
-					end;
-				end;
-				attemptAttrParry();
-			end;
-		end;
-		if #ps.pendingBalls > 0 and (pendingImmediate or ps.activeParryBall == nil or nowFrame >= ps.activeParryReleaseAt) then
-			spamWindowUntil = math.max(spamWindowUntil, nowFrame + 0.18);
-			if pendingImmediate then
-				spamFastUntil = math.max(spamFastUntil, nowFrame + 0.18);
-				spamBurstUntil = math.max(spamBurstUntil, nowFrame + 0.16);
-			end;
-			safeFlush(character, hrp);
-		end;
-		if ps.activeParryBall and (not seen[ps.activeParryBall]) then
-			local old = ps.activeParryBall;
-			bs.closeParryBlocked[old] = nil;
-			bs.targetedSince[old] = nil;
-			bs.targetStartDist[old] = nil;
-			clearPendingBall(old);
-			ps.nextPar = 0;
-			ps.clearActiveParryLock(old);
-			safeFlush(character, hrp);
-		end;
-		local focus = focusPosTargeted or focusPos;
-		if focus then
-			local lookAtBall = CFrame.lookAt(hrp.Position, focus);
-			ringPlayer.CFrame = lookAtBall;
-			ringPlayerNoUnit.CFrame = lookAtBall;
-		else
-			ringPlayer.CFrame = CFrame.new(hrp.Position);
-			ringPlayerNoUnit.CFrame = ringPlayer.CFrame;
-		end;
-		if primBaseSize and primPredictNoPing and primPredictRadius then
-			local appliedPlayerPredict = rescaleRing(ringPlayer, primPredictNoPing * 2, vs.maxSize, dt);
-			vs.ringLimited = appliedPlayerPredict >= vs.maxSize - 0.1;
-			rescaleRing(ringPlayerNoUnit, primPredictRadius * 2, vs.predictMaxSize, dt);
-			ringPlayerNoUnit.Transparency = vs.ringPinkTransparency;
-		else
-			rescaleRing(ringPlayer, 10, vs.maxSize, dt);
-			rescaleRing(ringPlayerNoUnit, 10, vs.predictMaxSize, dt);
-			vs.ringLimited = false;
-		end;
-		for b in vs.ballVis do
-			if not seen[b] or (not b.Parent) then
-				cleanupBallVisual(b);
-				bs.lastBallSamples[b] = nil;
-				bs.lastDistToPlayer[b] = nil;
-				bs.lastBallVel[b] = nil;
-				bs.lastBallMoveTime[b] = nil;
-				bs.smoothedSpeed[b] = nil;
-				bs.closeParryBlocked[b] = nil;
-				bs.predictEnterAt[b] = nil;
-				bs.wasInPredict[b] = nil;
-				bs.lastHighlightMatch[b] = nil;
-				bs.lastCharHighlightEnabled[b] = nil;
-				bs.targetedSince[b] = nil;
-				bs.targetStartDist[b] = nil;
-				bs.lastAttrTargeted[b] = nil;
-				bs.targetConfirmActive[b] = nil;
-				bs.targetStateCache[b] = nil;
-				bs.targetStateQueued[b] = nil;
-				bs.targetStateDirty[b] = nil;
-				bs.lastParryPerBall[b] = nil;
-				bs.baitUntil[b] = nil;
-				bs.awaySince[b] = nil;
-				bs.lastAwayFlag[b] = nil;
-				bs.curveState[b] = nil;
-				bs.motionHistory[b] = nil;
-			end;
-		end;
-		ps.spamWindowUntil = math.max(ps.spamWindowUntil or 0, spamWindowUntil);
-		ps.spamFastUntil = math.max(ps.spamFastUntil or 0, spamFastUntil);
-		ps.spamBurstUntil = math.max(ps.spamBurstUntil or 0, spamBurstUntil);
-	else
-		ringPlayer.CFrame = CFrame.new(hrp.Position);
-		ringPlayerNoUnit.CFrame = ringPlayer.CFrame;
-		cleanupAllBallVisuals();
-		vs.ringSizeState = {};
-		bs.lastBallSamples = {};
-		bs.lastDistToPlayer = {};
-		bs.lastBallVel = {};
-		bs.lastBallMoveTime = {};
-		bs.smoothedSpeed = {};
-		bs.closeParryBlocked = {};
-		bs.predictEnterAt = {};
-		bs.wasInPredict = {};
-		bs.lastHighlightMatch = {};
-		bs.lastCharHighlightEnabled = {};
-		bs.targetedSince = {};
-		bs.targetStartDist = {};
-		bs.lastAttrTargeted = {};
-		bs.targetConfirmActive = {};
-		bs.targetStateCache = {};
-		bs.targetStateQueued = {};
-		bs.targetStateDirty = {};
-		bs.targetSignalDirty = {};
-		bs.lastParryPerBall = {};
-		bs.baitUntil = {};
-		bs.awaySince = {};
-		bs.lastAwayFlag = {};
-		bs.curveState = {};
-		bs.motionHistory = {};
-		ps.nextPar = 0;
-		ps.spamWindowUntil = 0;
-		ps.spamFastUntil = 0;
-		ps.spamBurstUntil = 0;
-		ps.spamNextAt = 0;
-		ps.directParryWindowAt = 0;
-		ps.directParryWindowCount = 0;
-		ps.clearActiveParryLock(nil);
-		clearPendingBalls();
-		vs.ringLimited = false;
-		ps.resetToken = 0;
-		rangeText.Text = "0";
-		if rangeMulti then
-			rangeMulti.Text = "0x";
-		end;
-	end;
-	local nowStateTime = tick();
-	local inCooldown = nowStateTime < ps.nextPar;
-	local state;
-	if not ps.apEnabled and not ps.spam then
-		state = "Disabled";
-	elseif ps.lastParryTime > 0 and nowStateTime - ps.lastParryTime <= 0.25 then
-		state = "Parried";
-	elseif not hasBalls then
-		if inCooldown then
-			state = "Recovering";
-		else
-			state = "Idle";
-		end;
-	elseif inCooldown then
-		if anyTargeted then
-			state = "Cooldown";
-		else
-			state = "Recovering";
-		end;
-	elseif anyTargeted then
-		state = "Targeted";
-	else
-		state = "Active";
-	end;
-	ps.apState = state;
-	if topbarState.debugEnabled then
-		updateDebugMenu(#balls, anyTargeted, nowStateTime);
-	end;
-	updateRingColors();
-	applyVisualizerVisible(showViz);
+        parryState.curFrame = parryState.curFrame + 1;
+        parryState.lastDt = dt or 0.016;
+        character = localPlayer and localPlayer.Character or character;
+        local hrp = character and character:FindFirstChild("HumanoidRootPart") or nil;
+        local balls = getBalls();
+        local hasBalls = #balls > 0;
+        local now = tick();
+        local ping = parryState.pingBasedDetection and getPing() or 0;
+
+        if parryState.clashActive and (now > (parryState.clashUntil or 0) or not parryState.spamAuto or not parryState.apEnabled) then
+                parryState.clashActive = false;
+                updateSpamAutoLabel();
+        end;
+
+        if not hrp then
+                parryState.apState = "Idle";
+                rangeGui.Adornee = nil;
+                applyVisualizerVisible(false);
+                updateDebugMenu(#balls, false, now);
+                return;
+        end;
+
+        if parryState.activeParryBall and now >= parryState.activeParryReleaseAt then
+                parryState.activeParryBall = nil;
+                parryState.activeParryReleaseAt = 0;
+        end;
+
+        rangeGui.Adornee = hasBalls and hrp or nil;
+        local anyTargeted = false;
+        local seen = {};
+        local focusPos = nil;
+        local focusDist = math.huge;
+        local focusTargeted = false;
+        local focusRedRadius = nil;
+        local focusPinkRadius = nil;
+        local profile = Profiles[cfg.profile] or Profiles.Balance;
+
+        for _, ball in ipairs(balls) do
+                if ball and ball.Parent then
+                        seen[ball] = true;
+                        local vis = getBallVisual(ball);
+                        local rawDist = (ball.Position - hrp.Position).Magnitude;
+                        if vis.ring then
+                                vis.ring.CFrame = CFrame.new(ball.Position);
+                        end;
+                        if vis.text then
+                                vis.text.Text = tostring(round(rawDist / 10, 1));
+                        end;
+
+                        local sample = ballState.lastSample[ball];
+                        local sampleDt = sample and now - sample.t or 0;
+                        local posDelta = sample and ball.Position - sample.pos or Vector3.zero;
+                        if not sample or sampleDt > 0.4 then
+                                sampleDt = 0;
+                                posDelta = Vector3.zero;
+                        end;
+                        local rawVel = getBallVelocity(ball);
+                        local manualVel = sampleDt > 0.001 and posDelta / sampleDt or rawVel;
+                        local directionVelocity = rawVel;
+                        if directionVelocity.Magnitude < 0.001 then
+                                directionVelocity = manualVel;
+                        elseif directionVelocity.Magnitude < manualVel.Magnitude * 0.5 and manualVel.Magnitude <= math.max(directionVelocity.Magnitude * 3, directionVelocity.Magnitude + 120) then
+                                directionVelocity = manualVel;
+                        end;
+                        local directionSpeed = directionVelocity.Magnitude;
+
+                        local prevVel = ballState.lastVel[ball];
+                        local curveStrength = 0;
+                        if prevVel and sampleDt > 0.001 and prevVel.Magnitude > 2 and directionSpeed > 2 then
+                                local dirDot = math.clamp(prevVel.Unit:Dot(directionVelocity.Unit), -1, 1);
+                                local directionTurn = math.acos(dirDot);
+                                local accel = (directionVelocity - prevVel) / sampleDt;
+                                local along = directionVelocity.Unit * accel:Dot(directionVelocity.Unit);
+                                local lateralAccel = (accel - along).Magnitude;
+                                curveStrength = math.max(directionTurn / sampleDt, lateralAccel / math.max(directionSpeed, 1));
+                        end;
+                        local curveAlpha = sampleDt > 0 and math.clamp(sampleDt / 0.05, 0.2, 0.8) or 0.35;
+                        local prevCurve = ballState.curveState[ball] or 0;
+                        ballState.curveState[ball] = prevCurve + (curveStrength - prevCurve) * curveAlpha;
+                        ballState.lastSample[ball] = { pos = ball.Position, t = now };
+                        ballState.lastVel[ball] = directionVelocity;
+                        local prevSpeed = ballState.smoothedSpeed[ball] or directionSpeed;
+                        local speedAlpha = math.clamp((dt or 0.016) / 0.03, 0.35, 0.95);
+                        local smoothedSpeed = prevSpeed + (directionSpeed - prevSpeed) * speedAlpha;
+                        ballState.smoothedSpeed[ball] = smoothedSpeed;
+                        if vis.ring then
+                                rescaleRing(vis.ring, 10 + smoothedSpeed * profile.speedScale * 2, 200, dt);
+                        end;
+
+                        local targeted, attrNow = isTargeted(ball, character);
+                        local currentTargetConfirmed = targeted or attrNow;
+                        if currentTargetConfirmed and not ballState.targetActive[ball] then
+                                ballState.lastParryPerBall[ball] = -math.huge;
+                                if now < parryState.nextPar then
+                                        parryState.nextPar = now;
+                                end;
+                        end;
+                        if not currentTargetConfirmed and parryState.activeParryBall == ball then
+                                parryState.activeParryBall = nil;
+                                parryState.activeParryReleaseAt = 0;
+                                parryState.nextPar = 0;
+                        end;
+                        ballState.targetActive[ball] = currentTargetConfirmed;
+                        if currentTargetConfirmed then
+                                anyTargeted = true;
+                        end;
+
+                        local tca, missDist, _closingRel, shouldParry, lead, hitRadius, leadNoPing = evaluateThreat(ball, hrp, directionVelocity, ping, currentTargetConfirmed);
+                        local clash = updateClash(now, hrp, ball, currentTargetConfirmed, directionSpeed, rawDist, tca, missDist);
+                        parryState.lastTca = tca;
+                        parryState.lastMissDist = missDist;
+                        if currentTargetConfirmed and shouldParry then
+                                fireParryOnce(ball, now, tca, clash and "clash" or (parryState.preclick and "preclick" or "normal"));
+                        end;
+
+                        local pinkRadius = hitRadius + directionSpeed * lead;
+                        local redRadius = hitRadius + directionSpeed * leadNoPing;
+                        local betterFocus = false;
+                        if currentTargetConfirmed and not focusTargeted then
+                                betterFocus = true;
+                        elseif currentTargetConfirmed == focusTargeted and rawDist < focusDist then
+                                betterFocus = true;
+                        end;
+                        if betterFocus then
+                                focusPos = ball.Position;
+                                focusDist = rawDist;
+                                focusTargeted = currentTargetConfirmed;
+                                focusRedRadius = redRadius;
+                                focusPinkRadius = pinkRadius;
+                        end;
+                end;
+        end;
+
+        local staleVisuals = {};
+        for ball in pairs(ballState.ballVis) do
+                if not seen[ball] or not ball.Parent then
+                        table.insert(staleVisuals, ball);
+                end;
+        end;
+        for _, ball in ipairs(staleVisuals) do
+                clearBallState(ball);
+        end;
+        if parryState.activeParryBall and not seen[parryState.activeParryBall] then
+                parryState.activeParryBall = nil;
+                parryState.activeParryReleaseAt = 0;
+                parryState.nextPar = 0;
+        end;
+
+        if focusPos and (focusPos - hrp.Position).Magnitude > 0.1 then
+                local look = CFrame.lookAt(hrp.Position, focusPos);
+                ringPlayer.CFrame = look;
+                ringPlayerNoUnit.CFrame = look;
+        else
+                ringPlayer.CFrame = CFrame.new(hrp.Position);
+                ringPlayerNoUnit.CFrame = ringPlayer.CFrame;
+        end;
+        if focusRedRadius and focusPinkRadius then
+                local applied = rescaleRing(ringPlayer, focusRedRadius * 2, 200, dt);
+                visualizerState.ringLimited = applied >= 199.9;
+                rescaleRing(ringPlayerNoUnit, focusPinkRadius * 2, 400, dt);
+                rangeText.Text = tostring(round(focusPinkRadius, 1));
+                if rangeMulti then
+                        rangeMulti.Text = string.format("%.1fx", round(focusPinkRadius / 100, 1));
+                end;
+        else
+                rescaleRing(ringPlayer, 10, 200, dt);
+                rescaleRing(ringPlayerNoUnit, 10, 400, dt);
+                visualizerState.ringLimited = false;
+                rangeText.Text = "0";
+                if rangeMulti then
+                        rangeMulti.Text = "0x";
+                end;
+        end;
+
+        local inCooldown = now < parryState.nextPar;
+        local state = nil;
+        if not parryState.apEnabled and not parryState.spam then
+                state = "Disabled";
+        elseif parryState.lastParryTime > 0 and now - parryState.lastParryTime <= 0.25 then
+                state = "Parried";
+        elseif parryState.clashActive then
+                state = "Clash";
+        elseif not hasBalls then
+                state = inCooldown and "Recovering" or "Idle";
+        elseif inCooldown then
+                state = anyTargeted and "Cooldown" or "Recovering";
+        elseif anyTargeted then
+                state = "Targeted";
+        else
+                state = "Active";
+        end;
+        parryState.apState = state;
+        updateDebugMenu(#balls, anyTargeted, now);
+        updateRingColors();
+        applyVisualizerVisible(isVisualizerEnabled() and hasBalls);
 end;
+
+local function spamStep(dt)
+        local now = tick();
+        if parryState.clashActive and now > (parryState.clashUntil or 0) then
+                parryState.clashActive = false;
+                updateSpamAutoLabel();
+        end;
+        local active, spamMode = isSpamEffective(now);
+        if not active then
+                if parryState.spamKeyDown then
+                        setSpamKeyState(false);
+                        parryState.spamKeyDown = false;
+                end;
+                parryState.spamNextAt = 0;
+                return;
+        end;
+        local burstSpam = spamMode == "clash";
+        local remote, remoteArgs = resolveRemote();
+        if remote then
+                if parryState.spamKeyDown then
+                        setSpamKeyState(false);
+                        parryState.spamKeyDown = false;
+                end;
+                local remoteDelay = burstSpam and 0.007 or 0.00975;
+                local nextAt = parryState.spamNextAt or 0;
+                if nextAt <= 0 or now - nextAt > 0.08 then
+                        nextAt = now;
+                end;
+                local fired = 0;
+                while now >= nextAt and fired < 6 do
+                        if not fireRemote(remote, remoteArgs) then
+                                break;
+                        end;
+                        fired = fired + 1;
+                        nextAt = nextAt + remoteDelay;
+                end;
+                if fired > 0 then
+                        parryState.spamNextAt = nextAt;
+                        return;
+                end;
+        end;
+        local downDelay = burstSpam and 0.009 or 0.013;
+        local upDelay = burstSpam and 0.005 or 0.0065;
+        local nextAt = parryState.spamNextAt or 0;
+        if nextAt <= 0 or now - nextAt > 0.08 then
+                nextAt = now;
+        end;
+        local transitions = 0;
+        while now >= nextAt and transitions < 3 do
+                local nextState = not parryState.spamKeyDown;
+                if not setSpamKeyState(nextState) then
+                        nextAt = now + 0.03;
+                        break;
+                end;
+                parryState.spamKeyDown = nextState;
+                transitions = transitions + 1;
+                nextAt = nextAt + (nextState and upDelay or downDelay);
+        end;
+        if type(dt) == "number" and dt >= 0.02 and parryState.spamKeyDown and now >= nextAt then
+                if setSpamKeyState(false) then
+                        parryState.spamKeyDown = false;
+                        nextAt = nextAt + downDelay;
+                end;
+        end;
+        parryState.spamNextAt = nextAt;
+end;
+
+local function cleanup()
+        disconnectList(trackedConnections);
+        trackedConnections = {};
+        for _, conns in pairs(ballState.containerConns) do
+                disconnectList(conns);
+        end;
+        ballState.containerConns = {};
+        for _, conns in pairs(ballState.namedConns) do
+                disconnectList(conns);
+        end;
+        ballState.namedConns = {};
+        ballState.ballsMap = {};
+        cleanupAllBallVisuals();
+        pcall(function()
+                rangeGui.Adornee = nil;
+                rangeGui:Destroy();
+        end);
+        pcall(function()
+                ringPlayer:Destroy();
+        end);
+        pcall(function()
+                ringPlayerNoUnit:Destroy();
+        end);
+        iconHide(topbarState.topbarIconInstance);
+        iconHide(topbarState.debugIconInstance);
+        if parryState.spamKeyDown then
+                setSpamKeyState(false);
+                parryState.spamKeyDown = false;
+        end;
+        topbarState.touchLock = false;
+        revertLastInputPatch();
+        purgeOldAutoParryArtifacts();
+        if type(getgenv) == "function" then
+                local ok, env = pcall(getgenv);
+                if ok and type(env) == "table" and env.AutoParryCleanup == cleanup then
+                        env.AutoParryCleanup = nil;
+                end;
+        end;
+end;
+
+if type(getgenv) == "function" then
+        local ok, env = pcall(getgenv);
+        if ok and type(env) == "table" then
+                env.AutoParryCleanup = cleanup;
+        end;
+end;
+
+local okTracking, trackingErr = pcall(setupBallTracking);
+if not okTracking then
+        apWarn(trackingErr);
+end;
+local okTopbar, topbarErr = pcall(setupTopbarIcon);
+if not okTopbar then
+        apWarn(topbarErr);
+end;
+if topbarState.touchLock then
+        applyLastInputPatch();
+end;
+updateRingColors();
+applyVisualizerVisible(false);
+
+trackConnection(UserInputService.InputBegan:Connect(function(input, gameProcessed)
+        if input.KeyCode == Enum.KeyCode.X and not gameProcessed then
+                toggleSpam();
+        end;
+end));
+
 local StepSignal = RunService.PostSimulation or RunService.Heartbeat;
 trackConnection(StepSignal:Connect(function(dt)
-	local ok, err = xpcall(function()
-		dt = math.clamp(dt or 0, 0, 0.25);
-		local step = parryState.stepDt;
-		local catch = math.max(parryState.maxSub, 12);
-		if dt >= step * catch then
-			parryState.stepAcc = 0;
-			AutoParryStep(dt);
-		else
-			parryState.stepAcc = math.min(parryState.stepAcc + dt, step * catch);
-			local ran = 0;
-			while parryState.stepAcc >= step and ran < catch do
-				AutoParryStep(step);
-				parryState.stepAcc -= step;
-				ran += 1;
-			end;
-			if ran == 0 then
-				AutoParryStep(dt);
-			end;
-		end;
-	end, debug.traceback);
-	if not ok then
-		apWarn(err);
-	end;
+        local ok, err = xpcall(function()
+                AutoParryStep(math.clamp(dt or 0.016, 0, 0.05));
+        end, debug.traceback);
+        if not ok then
+                apWarn(err);
+        end;
 end));
+
 trackConnection(StepSignal:Connect(function(dt)
-	local now = tick();
-	local windowUntil = parryState.spamWindowUntil or 0;
-	local active = parryState.spam and now <= windowUntil;
-	if not active then
-		if parryState.spamKeyDown then
-			pcall(function() setSpamKeyState(false) end);
-			parryState.spamKeyDown = false;
-		end;
-		parryState.spamNextAt = 0;
-		return;
-	end;
-	if parryState.spamNextAt and (now - parryState.spamNextAt > 0.5) then
-		parryState.spamNextAt = 0;
-	end;
-	local burstSpam = now <= (parryState.spamBurstUntil or 0);
-	local fastSpam = burstSpam or now <= (parryState.spamFastUntil or 0);
-	local remote, remoteArgs = resolveRemote();
-	if remote then
-		if parryState.spamKeyDown then
-			setSpamKeyState(false);
-			parryState.spamKeyDown = false;
-		end;
-		local remoteDelay = burstSpam and 0.007 or (fastSpam and 0.00975 or 0.0135);
-		local nextRemoteAt = parryState.spamNextAt or 0;
-		if nextRemoteAt <= 0 or now - nextRemoteAt > 0.08 then
-			nextRemoteAt = now;
-		end;
-		local fired = 0;
-		while now >= nextRemoteAt and fired < 6 do
-			if not fireRemote(remote, remoteArgs) then
-				break;
-			end;
-			fired += 1;
-			nextRemoteAt += remoteDelay;
-		end;
-		if fired > 0 then
-			parryState.spamNextAt = nextRemoteAt;
-			return;
-		end;
-	end;
-	local downDelay = burstSpam and 0.009 or (fastSpam and 0.013 or 0.019);
-	local upDelay = burstSpam and 0.005 or (fastSpam and 0.0065 or 0.008);
-	local nextAt = parryState.spamNextAt or 0;
-	if nextAt <= 0 then
-		nextAt = now;
-	elseif now - nextAt > 0.08 then
-		nextAt = now;
-	end;
-	local transitions = 0;
-	local maxTransitions = 3;
-	while now >= nextAt and transitions < maxTransitions do
-		local nextState = not parryState.spamKeyDown;
-		if not setSpamKeyState(nextState) then
-			nextAt = now + 0.03;
-			break;
-		end;
-		parryState.spamKeyDown = nextState;
-		transitions += 1;
-		nextAt += nextState and upDelay or downDelay;
-	end;
-	if type(dt) == "number" and dt >= 0.020 and parryState.spamKeyDown and now >= nextAt then
-		if setSpamKeyState(false) then
-			parryState.spamKeyDown = false;
-			nextAt += downDelay;
-		end;
-	end;
-	parryState.spamNextAt = nextAt;
+        local ok, err = xpcall(function()
+                spamStep(dt);
+        end, debug.traceback);
+        if not ok then
+                apWarn(err);
+        end;
 end));
