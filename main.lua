@@ -188,6 +188,7 @@ local topbarState = {
 	topbarIconInstance = nil,
 	apOption = nil,
 	spamOption = nil,
+	spamAutoOption = nil,
 	preclickOption = nil,
 	pingDetectOption = nil,
 	visualizerOption = nil,
@@ -486,6 +487,7 @@ local parryState = {
 	pendingBalls = {},
 	pendingSet = {},
 	spam = false,
+	spamAuto = true,
 	spamWindowUntil = 0,
 	spamFastUntil = 0,
 	spamBurstUntil = 0,
@@ -668,7 +670,14 @@ local function updateSpamLabel()
 	if not topbarState.spamOption then
 		return;
 	end;
-	topbarState.spamOption:setLabel("Spam: " .. (parryState.spam and "ON" or "OFF"));
+	local autoLabel = parryState.spamAuto and " [AUTO]" or "";
+	topbarState.spamOption:setLabel("Spam: " .. (parryState.spam and "ON" or "OFF") .. autoLabel);
+end;
+local function updateSpamAutoLabel()
+	if not topbarState.spamAutoOption then
+		return;
+	end;
+	topbarState.spamAutoOption:setLabel("AutoSpam: " .. (parryState.spamAuto and "ON" or "OFF"));
 end;
 local function applyVisualizerProfileValues(name)
 	local profile = VisualizerProfiles[name];
@@ -685,6 +694,7 @@ end;
 local function buildTopbarConfigSnapshot()
 	return {
 		apEnabled = parryState.apEnabled,
+		spamAuto = parryState.spamAuto,
 		preclick = parryState.preclick,
 		pingBasedDetection = parryState.pingBasedDetection,
 		visualizerEnabled = isVisualizerEnabled(),
@@ -705,6 +715,7 @@ local function normalizeTopbarConfig(raw)
 	end;
 	return {
 		apEnabled = raw.apEnabled ~= false,
+		spamAuto = raw.spamAuto ~= false,
 		preclick = raw.preclick ~= false,
 		pingBasedDetection = raw.pingBasedDetection ~= false,
 		visualizerEnabled = visualizerEnabled,
@@ -754,6 +765,7 @@ end;
 local loadedTopbarConfig = loadTopbarConfig();
 parryState.apEnabled = loadedTopbarConfig.apEnabled;
 parryState.spam = false;
+parryState.spamAuto = loadedTopbarConfig.spamAuto;
 parryState.preclick = loadedTopbarConfig.preclick;
 parryState.pingBasedDetection = loadedTopbarConfig.pingBasedDetection;
 topbarState.debugEnabled = loadedTopbarConfig.debugEnabled;
@@ -851,6 +863,11 @@ local function setApEnabled(value)
 	local old = parryState.apEnabled;
 	parryState.apEnabled = value == true;
 	if old and (not parryState.apEnabled) then
+		if parryState.spamAuto and parryState.spam then
+			parryState.spam = false;
+			parryState.spamKeyDown = false;
+			updateSpamLabel();
+		end;
 		parryState.nextPar = 0;
 		parryState.lastParryTime = 0;
 		parryState.spamWindowUntil = 0;
@@ -905,6 +922,12 @@ local function toggleSpam()
 	end;
 	updateSpamLabel();
 	updateRingColors();
+	saveTopbarConfig();
+end;
+local function toggleSpamAuto()
+	parryState.spamAuto = not parryState.spamAuto;
+	updateSpamAutoLabel();
+	updateSpamLabel();
 	saveTopbarConfig();
 end;
 local function togglePreclick()
@@ -1040,6 +1063,10 @@ local function setupTopbarIcon()
 	topbarState.spamOption:oneClick(function()
 		toggleSpam();
 	end);
+	topbarState.spamAutoOption = (dropdown:new()):setLabel("AutoSpam: ON");
+	topbarState.spamAutoOption:oneClick(function()
+		toggleSpamAuto();
+	end);
 	topbarState.preclickOption = (dropdown:new()):setLabel("Preclick: ON");
 	topbarState.preclickOption:oneClick(function()
 		togglePreclick();
@@ -1069,6 +1096,7 @@ local function setupTopbarIcon()
 	end;
 	updateApLabel();
 	updateSpamLabel();
+	updateSpamAutoLabel();
 	updatePreclickLabel();
 	updatePingDetectLabel();
 	updateVisualizerLabel();
@@ -1632,6 +1660,7 @@ local function cleanup()
 		topbarState.topbarIconInstance = nil;
 		topbarState.apOption = nil;
 		topbarState.spamOption = nil;
+		topbarState.spamAutoOption = nil;
 		topbarState.preclickOption = nil;
 		topbarState.visualizerOption = nil;
 		topbarState.modeOption = nil;
@@ -1975,7 +2004,6 @@ local function isBallTargetingYou(ball, char)
 		targetedColor = true;
 		usedBallColor = hlBallColor;
 	end;
-	-- Trajectory fallback: velocity mengarah ke player
 	local targetedTrajectory = false;
 	if not targetedColor and ball and char and ball:IsA("BasePart") then
 		local hrp = char:FindFirstChild("HumanoidRootPart");
@@ -1985,7 +2013,8 @@ local function isBallTargetingYou(ball, char)
 			local dist = toPlayer.Magnitude;
 			if dist > 0.5 and vel.Magnitude > 5 then
 				local cos = vel.Unit:Dot(toPlayer.Unit);
-				if cos > 0.85 then
+				local vy = math.abs(vel.Y) / math.max(vel.Magnitude, 1);
+				if cos > 0.9 and vy < 0.5 then
 					targetedTrajectory = true;
 				end;
 			end;
@@ -2115,6 +2144,11 @@ queueBallTargetStateCheck = function(ball, char, frameId)
 	ballState.targetStateQueued[ball] = true;
 	task.defer(function()
 		while true do
+			if not (ball and ball.Parent) then
+				ballState.targetStateQueued[ball] = nil;
+				ballState.targetStateDirty[ball] = nil;
+				return;
+			end;
 			local request = ballState.targetStateDirty[ball];
 			if not request then
 				ballState.targetStateQueued[ball] = nil;
@@ -2337,7 +2371,14 @@ local function flushPendingParries(char, hrp, forceImmediate)
 				parryState.clearActiveParryLock(parryState.activeParryBall);
 			end;
 			parryState.lastQueueTime = nowFire;
-			parryState.nextPar = nowFire + parryState.parCd;
+			local pingNow = getPing();
+			local cdToUse = 0.7;
+			if pingNow > 150 then
+				cdToUse = 0.85;
+			elseif nowFire - (parryState.lastParryTime or 0) < 1.0 then
+				cdToUse = 0.55;
+			end;
+			parryState.nextPar = nowFire + cdToUse;
 			parryState.lastParryTime = nowFire;
 			ballState.lastParryPerBall[ball] = nowFire;
 			ballState.closeParryBlocked[ball] = true;
@@ -2449,7 +2490,6 @@ local function AutoParryStep(dt)
 	if not (hrp and hrp.Position) then
 		return;
 	end;
-	-- Auto-release close parry blocks kalau bola menjauh
 	cleanupCloseParryBlocks(hrp);
 	if ps.activeParryBall and ps.activeParryBall.Parent then
 		local old = ps.activeParryBall;
@@ -2651,6 +2691,10 @@ local function AutoParryStep(dt)
 				bs.targetConfirmActive[ball] = currentTargetConfirmed;
 				if targetKnown and currentTargetConfirmed then
 					anyTargeted = true;
+					if ps.spamAuto and (not ps.spam) then
+						ps.spam = true;
+						updateSpamLabel();
+					end;
 					if rawDist < focusDistTargeted then
 						focusDistTargeted = rawDist;
 						focusPosTargeted = ball.Position;
@@ -2922,7 +2966,7 @@ local function AutoParryStep(dt)
 					if preclickTooLate then
 						return;
 					end;
-					if bs.closeParryBlocked[ball] and (rawDist > parryPredictRadius * 1.15 or now - (bs.lastParryPerBall[ball] or 0) > 1.2) then
+					if bs.closeParryBlocked[ball] and (rawDist > parryPredictRadius * 1.15 or now - (bs.lastParryPerBall[ball] or 0) > 2.0) then
 						bs.closeParryBlocked[ball] = nil;
 					end;
 					local inCloseBlock = bs.closeParryBlocked[ball] and rawDist <= parryPredictRadius * 1.15;
@@ -3097,6 +3141,8 @@ local function AutoParryStep(dt)
 				bs.baitUntil[b] = nil;
 				bs.awaySince[b] = nil;
 				bs.lastAwayFlag[b] = nil;
+				bs.curveState[b] = nil;
+				bs.motionHistory[b] = nil;
 			end;
 		end;
 		ps.spamWindowUntil = math.max(ps.spamWindowUntil or 0, spamWindowUntil);
@@ -3129,6 +3175,8 @@ local function AutoParryStep(dt)
 		bs.baitUntil = {};
 		bs.awaySince = {};
 		bs.lastAwayFlag = {};
+		bs.curveState = {};
+		bs.motionHistory = {};
 		ps.nextPar = 0;
 		ps.spamWindowUntil = 0;
 		ps.spamFastUntil = 0;
@@ -3195,9 +3243,6 @@ trackConnection(StepSignal:Connect(function(dt)
 			end;
 			if ran == 0 then
 				AutoParryStep(dt);
-			elseif parryState.stepAcc > step * 0.5 then
-				AutoParryStep(parryState.stepAcc);
-				parryState.stepAcc = 0;
 			end;
 		end;
 	end, debug.traceback);
@@ -3211,11 +3256,14 @@ trackConnection(StepSignal:Connect(function(dt)
 	local active = parryState.spam and now <= windowUntil;
 	if not active then
 		if parryState.spamKeyDown then
-			setSpamKeyState(false);
+			pcall(function() setSpamKeyState(false) end);
 			parryState.spamKeyDown = false;
 		end;
 		parryState.spamNextAt = 0;
 		return;
+	end;
+	if parryState.spamNextAt and (now - parryState.spamNextAt > 0.5) then
+		parryState.spamNextAt = 0;
 	end;
 	local burstSpam = now <= (parryState.spamBurstUntil or 0);
 	local fastSpam = burstSpam or now <= (parryState.spamFastUntil or 0);
